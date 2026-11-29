@@ -52,7 +52,8 @@
     const requestHeaders={...headers};
     if(runtime.session?.accessToken&&!requestHeaders.Authorization)requestHeaders.Authorization=`Bearer ${runtime.session.accessToken}`;
     if(body!==undefined)requestHeaders["Content-Type"]="application/json";
-    const response=await fetch(`/api/${path}`,{method,headers:requestHeaders,body:body===undefined?undefined:JSON.stringify(body)});
+    const baseUrl=window.VV_CONFIG?.apiBaseUrl||"";
+    const response=await fetch(`${baseUrl}/api/${path}`,{method,headers:requestHeaders,body:body===undefined?undefined:JSON.stringify(body)});
     const payload=await response.json().catch(()=>({}));
     if(response.status===401&&retry&&runtime.session?.refreshToken&&path!=="auth/refresh"){
       try{
