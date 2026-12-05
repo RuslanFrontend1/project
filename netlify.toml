@@ -1,0 +1,10 @@
+# The site is the static HTML/CSS/JS in frontend/ — no framework, package
+# manager or build step. The Django API in backend/ is deployed separately
+# on Render (see render.yaml).
+#
+# Building from frontend/ keeps the Python-only files at the repository
+# root (runtime.txt, .venv) out of the Netlify build.
+[build]
+  base = "frontend"
+  publish = "."
+  command = ""
