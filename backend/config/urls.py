@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 from store.views import (
     config,
     health,
@@ -21,7 +21,7 @@ from store.views import (
     forgot_password_verify,
 )
 
-urlpatterns = [
+api_urlpatterns = [
     path("config", config),
     path("health", health),
     path("products", products),
@@ -42,3 +42,5 @@ urlpatterns = [
     path("admin/bookings", admin_bookings),
     path("admin/orders/<str:order_id>/", admin_order_detail),
 ]
+
+urlpatterns = [path("api/", include(api_urlpatterns))]

@@ -31,6 +31,18 @@ class StoreApiTests(APITestCase):
         self.assertTrue(response.data["configured"])
         self.assertNotIn("TELEGRAM_BOT_TOKEN", response.data)
 
+    def test_deployed_frontend_origin_is_allowed_by_cors(self):
+        response = self.client.get(
+            "/api/config",
+            HTTP_ORIGIN="https://project-jz5q.netlify.app",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Access-Control-Allow-Origin"],
+            "https://project-jz5q.netlify.app",
+        )
+
     def test_products_support_search_sort_and_pagination(self):
         response = self.client.get("/api/products?page=1&pageSize=1&search=coat&sort=price-low")
 
