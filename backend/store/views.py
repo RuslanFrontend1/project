@@ -1,8 +1,8 @@
 import http.client
 import json
 import logging
-import random
 import re
+import secrets
 import socket
 import urllib.error
 import urllib.request
@@ -765,12 +765,51 @@ def forgot_password(request):
     if recent >= 3:
         return api_error("Too many reset attempts. Please wait a few minutes.")
 
-    code = str(random.randint(100000, 999999))
-    PasswordResetCode.objects.create(user=user, code=code)
+    smtp_configured = bool(settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD)
+    brevo_api_key = settings.BREVO_API_KEY.strip()
+    if not smtp_configured and not brevo_api_key:
+        if settings.DEBUG:
+            code = str(secrets.randbelow(900000) + 100000)
+            PasswordResetCode.objects.create(user=user, code=code)
+            return Response({"sent": True, "dev_code": code})
+        logger.error("Password reset email is not configured.")
+        return api_error(
+            "Отправка почты не настроена. Обратитесь к администратору.",
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
-    brevo_api_key = getattr(settings, "BREVO_API_KEY", "").strip()
-    email_configured = bool(getattr(settings, "EMAIL_HOST_USER", "")) or bool(brevo_api_key)
-    if brevo_api_key:
+    code = str(secrets.randbelow(900000) + 100000)
+    reset_code = PasswordResetCode.objects.create(user=user, code=code)
+    message = (
+        f"Ваш код подтверждения: {code}\n\n"
+        "Код действителен 10 минут.\n"
+        "Если вы не запрашивали вход — проигнорируйте это письмо."
+    )
+    if smtp_configured:
+        try:
+            prev_timeout = socket.getdefaulttimeout()
+            socket.setdefaulttimeout(settings.EMAIL_TIMEOUT)
+            try:
+                sent_count = send_mail(
+                    subject="VELVET & VOID — код для входа",
+                    message=message,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[user.email],
+                    fail_silently=False,
+                )
+            finally:
+                socket.setdefaulttimeout(prev_timeout)
+            if sent_count != 1:
+                raise RuntimeError("SMTP did not accept the password reset email.")
+        except Exception:
+            reset_code.used = True
+            reset_code.save(update_fields=["used"])
+            logger.exception("Failed to send password reset email via SMTP.")
+            return api_error(
+                "Не удалось отправить письмо. Попробуйте позже.",
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+    else:
         try:
             payload = {
                 "sender": {
@@ -779,11 +818,7 @@ def forgot_password(request):
                 },
                 "to": [{"email": user.email}],
                 "subject": "VELVET & VOID — код для входа",
-                "textContent": (
-                    f"Ваш код подтверждения: {code}\n\n"
-                    "Код действителен 10 минут.\n"
-                    "Если вы не запрашивали вход — проигнорируйте это письмо."
-                ),
+                "textContent": message,
             }
             data = json.dumps(payload).encode("utf-8")
             req = urllib.request.Request(
@@ -804,34 +839,20 @@ def forgot_password(request):
                         response.status,
                         body[:300],
                     )
-                    return api_error("Не удалось отправить письмо. Попробуйте позже.")
-        except Exception as exc:
+                    reset_code.used = True
+                    reset_code.save(update_fields=["used"])
+                    return api_error(
+                        "Не удалось отправить письмо. Попробуйте позже.",
+                        status.HTTP_503_SERVICE_UNAVAILABLE,
+                    )
+        except Exception:
+            reset_code.used = True
+            reset_code.save(update_fields=["used"])
             logger.exception("Failed to send password reset email via Brevo.")
-            return api_error("Не удалось отправить письмо. Попробуйте позже.")
-    elif email_configured:
-        try:
-            prev_timeout = socket.getdefaulttimeout()
-            socket.setdefaulttimeout(settings.EMAIL_TIMEOUT)
-            try:
-                send_mail(
-                    subject="VELVET & VOID — код для входа",
-                    message=(
-                        f"Ваш код подтверждения: {code}\n\n"
-                        "Код действителен 10 минут.\n"
-                        "Если вы не запрашивали вход — проигнорируйте это письмо."
-                    ),
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[user.email],
-                    fail_silently=False,
-                )
-            finally:
-                socket.setdefaulttimeout(prev_timeout)
-        except Exception as exc:
-            logger.exception("Failed to send password reset email.")
-            return api_error("Не удалось отправить письмо. Попробуйте позже.")
-    else:
-        # Dev mode: return code in response so it can be tested without SMTP/API
-        return Response({"sent": True, "dev_code": code})
+            return api_error(
+                "Не удалось отправить письмо. Попробуйте позже.",
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
     return Response({"sent": True})
 

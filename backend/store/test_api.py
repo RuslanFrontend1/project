@@ -1,12 +1,15 @@
+import json
 import socket
 from datetime import timedelta
+from unittest.mock import patch
 
+from django.core import mail
 from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import Booking, Order, Product, Review, Subscriber, User
+from .models import Booking, Order, PasswordResetCode, Product, Review, Subscriber, User
 from .views import _ipv4_create_connection, notify_telegram
 
 
@@ -23,6 +26,92 @@ class StoreApiTests(APITestCase):
             rating=0,
             reviews_count=0,
         )
+
+    @override_settings(
+        BREVO_API_KEY="test-brevo-key",
+        DEFAULT_FROM_EMAIL="noreply@example.com",
+        EMAIL_HOST_PASSWORD="",
+        EMAIL_HOST_USER="",
+    )
+    def test_forgot_password_emails_six_digit_code_to_superuser(self):
+        admin = User.objects.create_superuser(
+            "admin@example.com",
+            "Strong-password-123",
+        )
+        with patch("store.views.urllib.request.urlopen") as send:
+            send.return_value.__enter__.return_value.status = 201
+            send.return_value.__enter__.return_value.read.return_value = b"{}"
+            response = self.client.post(
+                "/api/auth/forgot",
+                {"email": admin.email},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"sent": True})
+        request = send.call_args.args[0]
+        payload = json.loads(request.data.decode("utf-8"))
+        self.assertEqual(payload["to"], [{"email": admin.email}])
+        reset_code = PasswordResetCode.objects.get(user=admin)
+        self.assertRegex(reset_code.code, r"^\d{6}$")
+        self.assertIn(reset_code.code, payload["textContent"])
+
+        verify = self.client.post(
+            "/api/auth/forgot/verify",
+            {"email": admin.email, "code": reset_code.code},
+            format="json",
+        )
+        self.assertEqual(verify.status_code, 200)
+        self.assertEqual(verify.data["user"]["role"], "admin")
+        reset_code.refresh_from_db()
+        self.assertTrue(reset_code.used)
+
+    @override_settings(
+        BREVO_API_KEY="test-brevo-key",
+        DEFAULT_FROM_EMAIL="admin@example.com",
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+        EMAIL_HOST_PASSWORD="test app password",
+        EMAIL_HOST_USER="admin@example.com",
+    )
+    def test_forgot_password_prefers_configured_gmail_smtp(self):
+        admin = User.objects.create_superuser(
+            "admin@example.com",
+            "Strong-password-123",
+        )
+        response = self.client.post(
+            "/api/auth/forgot",
+            {"email": admin.email},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"sent": True})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [admin.email])
+        reset_code = PasswordResetCode.objects.get(user=admin)
+        self.assertRegex(reset_code.code, r"^\d{6}$")
+        self.assertIn(reset_code.code, mail.outbox[0].body)
+
+    @override_settings(
+        BREVO_API_KEY="",
+        DEBUG=False,
+        EMAIL_HOST_PASSWORD="",
+        EMAIL_HOST_USER="",
+    )
+    def test_forgot_password_does_not_expose_code_without_email_in_production(self):
+        admin = User.objects.create_superuser(
+            "admin@example.com",
+            "Strong-password-123",
+        )
+        response = self.client.post(
+            "/api/auth/forgot",
+            {"email": admin.email},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("dev_code", response.data)
+        self.assertFalse(PasswordResetCode.objects.filter(user=admin).exists())
 
     def test_config_reports_backend_ready_without_exposing_secrets(self):
         response = self.client.get("/api/config")

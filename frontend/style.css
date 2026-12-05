@@ -81,6 +81,12 @@ body.is-scrolled .site-header{box-shadow:0 12px 32px rgba(0,0,0,.12)}
 .admin-order-heading strong{font-size:10px}
 .admin-order-heading span{color:var(--soft);font-size:8px;text-align:right}
 .admin-order-total{color:var(--gold-bright);font-size:11px}
+.hero-content{width:min(60%,570px);margin-left:auto;margin-right:6%;text-align:right}
+.hero-content .eyebrow{justify-content:flex-end}
+@media(max-width:680px){.hero-content{width:auto;margin:0 8%;text-align:left}.hero-content .eyebrow{justify-content:flex-start}}
+.hero h1,.hero-content .eyebrow{-webkit-text-stroke:.45px rgba(13,13,12,.92);text-shadow:0 1px 4px rgba(0,0,0,.72)}
+.hero h1 em{-webkit-text-stroke:.7px rgba(13,13,12,.92)}
+.hero-copy{-webkit-text-stroke:.28px var(--gold);text-shadow:0 1px 4px rgba(0,0,0,.92)}
 .admin-order-footer label{display:flex;align-items:center;gap:8px;color:var(--muted)}
 .admin-order-footer select{min-height:32px!important;width:auto!important;padding:4px 22px 4px 8px!important;font-size:9px}
 .admin-cancel-edit{width:100%;margin-top:10px}

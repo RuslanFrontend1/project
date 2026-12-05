@@ -63,6 +63,8 @@
 5. Создайте администратора командой Render Shell: `python manage.py createsuperuser`.
 6. Проверьте `https://<ваш-api>.onrender.com/api/health` — ответ должен содержать `"ok": true` и `"database": "ok"`.
 
+Для отправки кодов входа настройте `EMAIL_HOST_USER` и `EMAIL_HOST_PASSWORD` в переменных Render. Для Gmail используйте адрес аккаунта и пароль приложения; обычный пароль Google не подходит. SMTP настроен на `smtp.gmail.com:587` с TLS. Локально задайте эти же переменные в `backend/.env`.
+
 `render.yaml` не создаёт платную базу автоматически: тариф PostgreSQL выберите в Render отдельно. У бесплатных тарифов могут быть ограничения хранения, времени работы и доступности.
 
 ### Фронтенд на Netlify
