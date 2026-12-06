@@ -63,7 +63,7 @@
 5. Создайте администратора командой Render Shell: `python manage.py createsuperuser`.
 6. Проверьте `https://<ваш-api>.onrender.com/api/health` — ответ должен содержать `"ok": true` и `"database": "ok"`.
 
-Для отправки кодов входа настройте `EMAIL_HOST_USER` и `EMAIL_HOST_PASSWORD` в переменных Render. Для Gmail используйте адрес аккаунта и пароль приложения; обычный пароль Google не подходит. SMTP настроен на `smtp.gmail.com:587` с TLS. Локально задайте эти же переменные в `backend/.env`.
+Для кодов входа на бесплатном Render используйте Gmail API через HTTPS: Render Free блокирует исходящий SMTP на портах `465` и `587`. В Google Cloud включите Gmail API, создайте OAuth-клиент, получите refresh token с областью `https://www.googleapis.com/auth/gmail.send` и добавьте в Render `EMAIL_HOST_USER`, `GMAIL_API_CLIENT_ID`, `GMAIL_API_CLIENT_SECRET` и `GMAIL_API_REFRESH_TOKEN`. `EMAIL_HOST_USER`/`DEFAULT_FROM_EMAIL` должны соответствовать почтовому ящику Gmail, выдавшему разрешение. OAuth-секреты добавляйте только в Render Environment, не в репозиторий. Приложение использует Gmail API при наличии всех OAuth-переменных; SMTP с паролем приложения остаётся вариантом для хостинга, где исходящие SMTP-порты доступны.
 
 `render.yaml` не создаёт платную базу автоматически: тариф PostgreSQL выберите в Render отдельно. У бесплатных тарифов могут быть ограничения хранения, времени работы и доступности.
 

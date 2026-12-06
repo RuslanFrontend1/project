@@ -1,3 +1,4 @@
+import base64
 import http.client
 import json
 import logging
@@ -9,7 +10,10 @@ import urllib.request
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
+from email.message import EmailMessage
+from email.policy import SMTP
 from urllib.parse import urlparse
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
@@ -136,6 +140,55 @@ def valid_email(value):
     except ValidationError:
         return False
     return True
+
+
+def gmail_api_configured():
+    return bool(
+        settings.EMAIL_HOST_USER
+        and settings.GMAIL_API_CLIENT_ID
+        and settings.GMAIL_API_CLIENT_SECRET
+        and settings.GMAIL_API_REFRESH_TOKEN
+    )
+
+
+def send_gmail_api_email(recipient, subject, body):
+    token_request = urllib.request.Request(
+        "https://oauth2.googleapis.com/token",
+        data=urlencode({
+            "client_id": settings.GMAIL_API_CLIENT_ID,
+            "client_secret": settings.GMAIL_API_CLIENT_SECRET,
+            "refresh_token": settings.GMAIL_API_REFRESH_TOKEN,
+            "grant_type": "refresh_token",
+        }).encode("ascii"),
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        method="POST",
+    )
+    with urllib.request.urlopen(token_request, timeout=settings.EMAIL_TIMEOUT) as response:
+        token_data = json.loads(response.read().decode("utf-8"))
+    access_token = token_data.get("access_token")
+    if not isinstance(access_token, str) or not access_token:
+        raise RuntimeError("Google OAuth response did not contain an access token.")
+
+    email_message = EmailMessage()
+    email_message["From"] = settings.DEFAULT_FROM_EMAIL
+    email_message["To"] = recipient
+    email_message["Subject"] = subject
+    email_message.set_content(body)
+    encoded_message = base64.urlsafe_b64encode(
+        email_message.as_bytes(policy=SMTP)
+    ).decode("ascii")
+    send_request = urllib.request.Request(
+        "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+        data=json.dumps({"raw": encoded_message}).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(send_request, timeout=settings.EMAIL_TIMEOUT) as response:
+        if response.status != 200:
+            raise RuntimeError(f"Gmail API returned HTTP {response.status}.")
 
 
 def escape_html(value):
@@ -296,7 +349,11 @@ def config(request):
             getattr(settings, "TELEGRAM_BOT_TOKEN", "")
             and getattr(settings, "TELEGRAM_CHAT_ID", "")
         ),
-        "emailConfigured": bool(getattr(settings, "EMAIL_HOST_USER", "")),
+        "emailConfigured": bool(
+            gmail_api_configured()
+            or settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD
+            or settings.BREVO_API_KEY
+        ),
     })
 
 
@@ -678,10 +735,23 @@ def refresh(request):
         return api_error("The refresh token is invalid or expired.", status.HTTP_401_UNAUTHORIZED)
 
 
-@api_view(["GET"])
+@api_view(["GET", "PATCH"])
 @permission_classes([IsAuthenticated])
 def me(request):
+    if request.method == "PATCH":
+        name = request.data.get("name")
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 120:
+            return api_error("Enter a valid name.")
+        request.user.display_name = name.strip()
+        request.user.save(update_fields=["display_name"])
     return Response({"user": user_payload(request.user)})
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def account_orders(request):
+    orders = Order.objects.filter(user=request.user)[:100]
+    return Response([order_payload(order) for order in orders])
 
 
 @api_view(["GET"])
@@ -765,9 +835,10 @@ def forgot_password(request):
     if recent >= 3:
         return api_error("Too many reset attempts. Please wait a few minutes.")
 
+    gmail_api_ready = gmail_api_configured()
     smtp_configured = bool(settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD)
     brevo_api_key = settings.BREVO_API_KEY.strip()
-    if not smtp_configured and not brevo_api_key:
+    if not gmail_api_ready and not brevo_api_key and not smtp_configured:
         if settings.DEBUG:
             code = str(secrets.randbelow(900000) + 100000)
             PasswordResetCode.objects.create(user=user, code=code)
@@ -785,32 +856,15 @@ def forgot_password(request):
         "Код действителен 10 минут.\n"
         "Если вы не запрашивали вход — проигнорируйте это письмо."
     )
-    if smtp_configured:
-        try:
-            prev_timeout = socket.getdefaulttimeout()
-            socket.setdefaulttimeout(settings.EMAIL_TIMEOUT)
-            try:
-                sent_count = send_mail(
-                    subject="VELVET & VOID — код для входа",
-                    message=message,
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[user.email],
-                    fail_silently=False,
-                )
-            finally:
-                socket.setdefaulttimeout(prev_timeout)
-            if sent_count != 1:
-                raise RuntimeError("SMTP did not accept the password reset email.")
-        except Exception:
-            reset_code.used = True
-            reset_code.save(update_fields=["used"])
-            logger.exception("Failed to send password reset email via SMTP.")
-            return api_error(
-                "Не удалось отправить письмо. Попробуйте позже.",
-                status.HTTP_503_SERVICE_UNAVAILABLE,
+    provider = "Gmail API" if gmail_api_ready else "Brevo" if brevo_api_key else "SMTP"
+    try:
+        if gmail_api_ready:
+            send_gmail_api_email(
+                recipient=user.email,
+                subject="VELVET & VOID — код для входа",
+                body=message,
             )
-    else:
-        try:
+        elif brevo_api_key:
             payload = {
                 "sender": {
                     "email": settings.DEFAULT_FROM_EMAIL,
@@ -832,27 +886,32 @@ def forgot_password(request):
                 method="POST",
             )
             with urllib.request.urlopen(req, timeout=settings.EMAIL_TIMEOUT) as response:
-                body = response.read().decode("utf-8")
+                response.read()
                 if response.status not in (200, 201):
-                    logger.warning(
-                        "Brevo API rejected the message: HTTP %s %s",
-                        response.status,
-                        body[:300],
-                    )
-                    reset_code.used = True
-                    reset_code.save(update_fields=["used"])
-                    return api_error(
-                        "Не удалось отправить письмо. Попробуйте позже.",
-                        status.HTTP_503_SERVICE_UNAVAILABLE,
-                    )
-        except Exception:
-            reset_code.used = True
-            reset_code.save(update_fields=["used"])
-            logger.exception("Failed to send password reset email via Brevo.")
-            return api_error(
-                "Не удалось отправить письмо. Попробуйте позже.",
-                status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+                    raise RuntimeError(f"Brevo returned HTTP {response.status}.")
+        else:
+            prev_timeout = socket.getdefaulttimeout()
+            socket.setdefaulttimeout(settings.EMAIL_TIMEOUT)
+            try:
+                sent_count = send_mail(
+                    subject="VELVET & VOID — код для входа",
+                    message=message,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[user.email],
+                    fail_silently=False,
+                )
+            finally:
+                socket.setdefaulttimeout(prev_timeout)
+            if sent_count != 1:
+                raise RuntimeError("SMTP did not accept the password reset email.")
+    except Exception:
+        reset_code.used = True
+        reset_code.save(update_fields=["used"])
+        logger.exception("Failed to send password reset email via %s.", provider)
+        return api_error(
+            "Не удалось отправить письмо. Попробуйте позже.",
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
     return Response({"sent": True})
 

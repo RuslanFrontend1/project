@@ -209,3 +209,53 @@ body.language-changing .language-picker select{animation:language-select-pulse .
 .faq-item[open] p{animation:faq-answer-in .24s ease both}
 @keyframes faq-answer-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.review-card,.faq-item[open] p{transition:none;animation:none}}
+@media(max-width:680px){
+  .site-header>.wordmark{position:absolute;left:50%;transform:translateX(-50%)}
+  .site-header .icon-button{width:25px;height:34px;font-size:17px}
+  .site-header .mobile-menu-button{width:24px;border:0;border-radius:0}
+}
+@media(max-width:400px){
+  .site-header .header-actions{gap:3px}
+  .site-header .theme-toggle{display:none}
+}
+@media(max-width:350px){
+  .site-header .language-picker,
+  .site-header .account-trigger,
+  .site-header .wishlist-trigger{display:none}
+  .site-header>.wordmark{font-size:12px}
+  .site-header .wordmark-sub{font-size:5px;letter-spacing:.08em;margin-top:3px}
+}
+#authModal.account-open{width:min(920px,calc(100vw - 32px));padding:38px}
+#authModal.account-open .account-session{border-top:0;padding:0}
+.account-dashboard{display:grid;grid-template-columns:minmax(230px,.8fr) minmax(0,1.3fr);gap:24px;margin-top:24px}
+.account-profile,.account-orders{min-width:0;background:var(--bg);border:1px solid var(--line);padding:22px}
+.account-profile h3,.account-orders h3{font:400 20px "Playfair Display",serif;margin:0}
+.account-profile form{margin-top:20px}
+.account-profile form label{display:grid}
+.account-profile form input[readonly]{color:var(--soft)}
+.account-wishlist,.account-admin-link{display:block;margin-top:14px}
+.account-logout{margin-top:20px}
+.account-orders-heading,.account-order-heading,.account-order-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.account-orders-heading{margin-bottom:16px}
+.account-order-card{border:1px solid var(--line);padding:14px;margin-top:10px}
+.account-order-heading strong{font-size:10px;overflow-wrap:anywhere}
+.account-order-heading span,.account-order-card li{font-size:9px;color:var(--muted)}
+.account-order-card ul{margin:12px 0;padding-left:17px}
+.account-order-card li+li{margin-top:5px}
+.account-order-footer{border-top:1px solid var(--line);padding-top:10px;font-size:9px}
+.account-order-footer>span{color:var(--muted)}
+.account-order-footer b{color:var(--gold-bright);font-weight:500}
+.account-order-footer b[data-status="cancelled"]{color:var(--danger)}
+.account-order-footer strong{color:var(--text);font-size:11px;white-space:nowrap}
+.account-empty,.account-loading,.account-error{color:var(--muted);font-size:10px;line-height:1.7;padding:15px 0}
+.account-empty p{margin:6px 0 0}
+.account-error{color:var(--danger)}
+@media(max-width:680px){
+  #authModal.account-open{padding:34px 20px}
+  .account-dashboard{grid-template-columns:1fr;gap:14px}
+  .account-profile,.account-orders{padding:18px}
+}
+.site-header .mobile-menu-button{display:none}
+@media(max-width:680px){.site-header .mobile-menu-button{display:grid}}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}

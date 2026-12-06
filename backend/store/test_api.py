@@ -1,7 +1,11 @@
+import base64
 import json
 import socket
 from datetime import timedelta
-from unittest.mock import patch
+from email.parser import BytesParser
+from email.policy import default
+from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs
 
 from django.core import mail
 from django.test import override_settings
@@ -32,6 +36,9 @@ class StoreApiTests(APITestCase):
         DEFAULT_FROM_EMAIL="noreply@example.com",
         EMAIL_HOST_PASSWORD="",
         EMAIL_HOST_USER="",
+        GMAIL_API_CLIENT_ID="",
+        GMAIL_API_CLIENT_SECRET="",
+        GMAIL_API_REFRESH_TOKEN="",
     )
     def test_forgot_password_emails_six_digit_code_to_superuser(self):
         admin = User.objects.create_superuser(
@@ -67,11 +74,14 @@ class StoreApiTests(APITestCase):
         self.assertTrue(reset_code.used)
 
     @override_settings(
-        BREVO_API_KEY="test-brevo-key",
+        BREVO_API_KEY="",
         DEFAULT_FROM_EMAIL="admin@example.com",
         EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
         EMAIL_HOST_PASSWORD="test app password",
         EMAIL_HOST_USER="admin@example.com",
+        GMAIL_API_CLIENT_ID="",
+        GMAIL_API_CLIENT_SECRET="",
+        GMAIL_API_REFRESH_TOKEN="",
     )
     def test_forgot_password_prefers_configured_gmail_smtp(self):
         admin = User.objects.create_superuser(
@@ -91,6 +101,88 @@ class StoreApiTests(APITestCase):
         reset_code = PasswordResetCode.objects.get(user=admin)
         self.assertRegex(reset_code.code, r"^\d{6}$")
         self.assertIn(reset_code.code, mail.outbox[0].body)
+
+    @override_settings(
+        BREVO_API_KEY="test-brevo-key",
+        DEFAULT_FROM_EMAIL="admin@example.com",
+        EMAIL_HOST_PASSWORD="test app password",
+        EMAIL_HOST_USER="admin@example.com",
+    )
+    def test_forgot_password_prefers_brevo_over_smtp_when_configured(self):
+        admin = User.objects.create_superuser(
+            "admin@example.com",
+            "Strong-password-123",
+        )
+        response_context = MagicMock()
+        response_context.__enter__.return_value = response_context
+        response_context.status = 201
+        response_context.read.return_value = b"{}"
+        with patch(
+            "store.views.urllib.request.urlopen",
+            return_value=response_context,
+        ) as send:
+            response = self.client.post(
+                "/api/auth/forgot",
+                {"email": admin.email},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"sent": True})
+        request = send.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.brevo.com/v3/smtp/email")
+        self.assertEqual(request.get_header("Api-key"), "test-brevo-key")
+
+    @override_settings(
+        BREVO_API_KEY="test-brevo-key",
+        DEFAULT_FROM_EMAIL="admin@example.com",
+        EMAIL_HOST_PASSWORD="test app password",
+        EMAIL_HOST_USER="admin@example.com",
+        GMAIL_API_CLIENT_ID="test-client-id",
+        GMAIL_API_CLIENT_SECRET="test-client-secret",
+        GMAIL_API_REFRESH_TOKEN="test-refresh-token",
+    )
+    def test_forgot_password_uses_gmail_api_before_smtp_or_brevo(self):
+        admin = User.objects.create_superuser(
+            "admin@example.com",
+            "Strong-password-123",
+        )
+        token_response, send_response = MagicMock(), MagicMock()
+        token_response.__enter__.return_value = token_response
+        token_response.status = 200
+        token_response.read.return_value = b'{"access_token":"test-access-token"}'
+        send_response.__enter__.return_value = send_response
+        send_response.status = 200
+        send_response.read.return_value = b'{"id":"sent-message"}'
+        with patch(
+            "store.views.urllib.request.urlopen",
+            side_effect=[token_response, send_response],
+        ) as send:
+            response = self.client.post(
+                "/api/auth/forgot",
+                {"email": admin.email},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"sent": True})
+        token_request, gmail_request = [call.args[0] for call in send.call_args_list]
+        self.assertEqual(token_request.full_url, "https://oauth2.googleapis.com/token")
+        self.assertEqual(
+            parse_qs(token_request.data.decode("ascii"))["refresh_token"],
+            ["test-refresh-token"],
+        )
+        self.assertEqual(
+            gmail_request.full_url,
+            "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+        )
+        self.assertEqual(gmail_request.get_header("Authorization"), "Bearer test-access-token")
+        payload = json.loads(gmail_request.data.decode("utf-8"))
+        raw_message = base64.urlsafe_b64decode(payload["raw"])
+        message = BytesParser(policy=default).parsebytes(raw_message)
+        reset_code = PasswordResetCode.objects.get(user=admin)
+        self.assertEqual(message["To"], admin.email)
+        self.assertIn(reset_code.code, message.get_content())
 
     @override_settings(
         BREVO_API_KEY="",
@@ -113,11 +205,20 @@ class StoreApiTests(APITestCase):
         self.assertNotIn("dev_code", response.data)
         self.assertFalse(PasswordResetCode.objects.filter(user=admin).exists())
 
+    @override_settings(
+        BREVO_API_KEY="",
+        EMAIL_HOST_PASSWORD="",
+        EMAIL_HOST_USER="admin@example.com",
+        GMAIL_API_CLIENT_ID="test-client-id",
+        GMAIL_API_CLIENT_SECRET="test-client-secret",
+        GMAIL_API_REFRESH_TOKEN="test-refresh-token",
+    )
     def test_config_reports_backend_ready_without_exposing_secrets(self):
         response = self.client.get("/api/config")
 
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.data["configured"])
+        self.assertTrue(response.data["emailConfigured"])
         self.assertNotIn("TELEGRAM_BOT_TOKEN", response.data)
 
     def test_deployed_frontend_origin_is_allowed_by_cors(self):
@@ -156,6 +257,54 @@ class StoreApiTests(APITestCase):
         self.assertEqual(response.data["order"]["total"], 8100)
         self.assertEqual(Order.objects.count(), 1)
 
+    def test_authenticated_order_is_saved_to_customer_account(self):
+        user = User.objects.create_user("customer@example.com", "Strong-password-123")
+        token = RefreshToken.for_user(user).access_token
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+        response = self.client.post("/api/orders", {
+            "customer": "Test Customer",
+            "email": user.email,
+            "phone": "+996 555 000 000",
+            "address": "Bishkek",
+            "delivery": "courier",
+            "payment": "cash",
+            "items": [{"id": self.product.pk, "size": "M", "quantity": 1}],
+        }, format="json")
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Order.objects.get().user, user)
+
+    def test_customer_order_history_is_private(self):
+        customer = User.objects.create_user("customer@example.com", "Strong-password-123")
+        other_customer = User.objects.create_user("other@example.com", "Strong-password-123")
+        order_values = {
+            "order_number": "VV-TEST-ORDER",
+            "customer": "Test Customer",
+            "email": "customer@example.com",
+            "phone": "+996 555 000 000",
+            "address": "Bishkek",
+            "delivery": Order.Delivery.COURIER,
+            "payment": Order.Payment.CASH,
+            "items": [{"id": self.product.pk, "name": {"ru": "Пальто"}, "size": "M", "quantity": 1}],
+            "subtotal": 7800,
+            "shipping": 300,
+            "total": 8100,
+        }
+        Order.objects.create(user=customer, **order_values)
+        Order.objects.create(
+            user=other_customer,
+            **{**order_values, "order_number": "VV-OTHER-ORDER", "email": other_customer.email},
+        )
+
+        self.assertEqual(self.client.get("/api/auth/orders").status_code, 401)
+        token = RefreshToken.for_user(customer).access_token
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+        response = self.client.get("/api/auth/orders")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([order["order_number"] for order in response.data], ["VV-TEST-ORDER"])
+
     def test_invalid_order_does_not_create_database_row(self):
         response = self.client.post("/api/orders", {
             "customer": "Test Customer",
@@ -192,6 +341,14 @@ class StoreApiTests(APITestCase):
         self.assertEqual(me.status_code, 200)
         self.assertEqual(me.data["user"]["email"], "customer@example.com")
         self.assertEqual(me.data["user"]["role"], "user")
+
+        updated = self.client.patch(
+            "/api/auth/me",
+            {"name": "Updated Customer"},
+            format="json",
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.data["user"]["name"], "Updated Customer")
 
     def test_booking_and_newsletter_are_persisted(self):
         future_date = (timezone.localdate() + timedelta(days=1)).isoformat()

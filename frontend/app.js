@@ -138,7 +138,13 @@
     kg:{navReviews:"Пикирлер",navFaq:"Суроолор",valuesEyebrow:"БИЗДИН ЫКМАБЫЗ",valuesTitle:"Ойлонулган.<br><em>Сезим менен жасалган.</em>",valuesNote:"Көп нерсеге умтулбайбыз.<br>Сиз менен кала турганын тандайбыз.",valueLocalTitle:"Бишкекте жасалган",valueLocalText:"Кол өнөрчүлүккө, кылдат деталдарга жана буюмдарыбызды жараткан адамдарга аяр мамиле кылабыз.",valueSmallTitle:"Чектелген тираж",valueSmallText:"Коллекцияларды аз санда чыгарабыз — аң-сезимдүү тандоо жана узак кийүү үчүн.",valueAtelierTitle:"Ыңгайлуу отурушу",valueAtelierText:"Ательеге келип кийимдерди кийип көрүп, кездемелерди кармап, өзүңүзгө ылайык силуэт тандай аласыз.",reviewsEyebrow:"СИЗДИН ПИКИРИҢИЗ",reviewsTitle:"Сатып алуучулардын<br><em>пикирлери.</em>",reviewsNote:"Буюмдардын барагында<br>жазылган кардарлардын пикирлери.",reviewsEmptyTitle:"Бул жерде азырынча тынч.",reviewsEmptyText:"Буюм тууралуу таасириңизди биринчи болуп бөлүшүңүз. Пикириңиз жарыялангандан кийин ушул жерде көрүнөт.",reviewsExplore:"Коллекцияны көрүү",reviewFor:"Буюм тууралуу пикир",faqEyebrow:"БИЛИП АЛГАН ЖАКШЫ",faqTitle:"Тандоодон<br><em>мурун.</em>",faqNote:"Тандоого жардам берүүчү<br>кыска жооптор.",faqSizeQuestion:"Өлчөмдү кантип тандайм?",faqSizeAnswer:"Буюмдун барагын ачып, көкүрөк, бел жана жамбаштын болжолдуу өлчөмдөрүн көрүү үчүн өлчөмдөр боюнча колдонмону караңыз. Күмөн санасаңыз, ательеге кийип көрүүгө жазылыңыз.",faqDeliveryQuestion:"Буйрутманы кантип алам?",faqDeliveryAnswer:"Бишкек боюнча курьердик жеткирүү 300 сом турат, ательеден алып кетүү акысыз. Буйрутма берүүдө ылайыктуу вариантты тандаңыз.",faqAtelierQuestion:"Адегенде кийип көрсөм болобу?",faqAtelierAnswer:"Албетте. Сайттагы форма аркылуу жолугушууга жазылыңыз. Ателье Токтогул көчөсү, 125 дарегинде, шейшембиден жекшембиге чейин 11:00–20:00 иштейт.",faqReviewQuestion:"Пикирди кантип калтырам?",faqReviewAnswer:"Буюмдун барагын ачып, баа бериңиз, таасириңизди жазып, «Пикирди жарыялоо» баскычын басыңыз. Жарыяланган пикир бул бөлүмдө көрүнөт."},
     kz:{navReviews:"Пікірлер",navFaq:"Сұрақтар",valuesEyebrow:"БІЗДІҢ ҰСТАНЫМ",valuesTitle:"Ойластырылған.<br><em>Сезіммен жасалған.</em>",valuesNote:"Көпке ұмтылмаймыз.<br>Сізбен қалатынды таңдаймыз.",valueLocalTitle:"Бішкекте жасалған",valueLocalText:"Шеберлікке, ұқыпты бөлшектерге және бұйымдарымызды жасайтын адамдарға құрметпен қараймыз.",valueSmallTitle:"Шағын топтамалар",valueSmallText:"Саналы таңдау жасап, бұйымды ұзақ кию үшін топтамаларды шектеулі мөлшерде шығарамыз.",valueAtelierTitle:"Ыңғайлы қоным",valueAtelierText:"Ательеге келіп, киімдерді киіп көріп, маталарын байқап, өзіңізге үйлесетін үлгіні таба аласыз.",reviewsEyebrow:"СІЗДІҢ ӘСЕРІҢІЗ",reviewsTitle:"Сатып алушылардың<br><em>пікірлері.</em>",reviewsNote:"Бұйым беттеріне<br>жазылған сатып алушылар пікірлері.",reviewsEmptyTitle:"Әзірге тыныш.",reviewsEmptyText:"Бұйым туралы әсеріңізбен бірінші болып бөлісіңіз. Жариялаған соң пікіріңіз осында көрінеді.",reviewsExplore:"Топтаманы көру",reviewFor:"Бұйым туралы пікір",faqEyebrow:"БІЛЕ ЖҮРГЕН ЖАҚСЫ",faqTitle:"Таңдамас<br><em>бұрын.</em>",faqNote:"Таңдауға көмектесетін<br>қысқаша жауаптар.",faqSizeQuestion:"Өлшемді қалай таңдаймын?",faqSizeAnswer:"Бұйым бетін ашып, кеуде, бел және жамбас өлшемдерінің шамамен көрсеткіштері берілген өлшемдер кестесін қараңыз. Күмәндансаңыз, ательеге киіп көруге жазылыңыз.",faqDeliveryQuestion:"Тапсырысты қалай алуға болады?",faqDeliveryAnswer:"Бішкек бойынша курьерлік жеткізу — 300 сом, ал ательеден алып кету тегін. Тапсырысты рәсімдегенде өзіңізге ыңғайлысын таңдаңыз.",faqAtelierQuestion:"Алдымен киіп көруге бола ма?",faqAtelierAnswer:"Әрине. Сайттағы форма арқылы кездесуге жазылыңыз. Ателье Тоқтоғұл көшесі, 125 мекенжайында, сейсенбіден жексенбіге дейін 11:00–20:00 жұмыс істейді.",faqReviewQuestion:"Пікірді қалай қалдырамын?",faqReviewAnswer:"Бұйым бетін ашып, баға беріңіз, әсеріңізді жазып, «Пікір жариялау» түймесін басыңыз. Жарияланған пікірлер осы бөлімде көрінеді."}
   };
-  const t=key=>siteCopy[state.lang]?.[key]??translations[state.lang]?.[key]??siteCopy.ru[key]??translations.ru[key]??key;
+  const accountCopy={
+    ru:{title:"Ваш кабинет.",intro:"Здесь ваши данные и история заказов.",details:"Личные данные",orders:"Мои заказы",name:"Имя",email:"Электронная почта",save:"Сохранить данные",saving:"Сохраняем…",saved:"Данные аккаунта обновлены.",wishlist:"Избранное",refresh:"Обновить",loading:"Загружаем заказы…",empty:"Заказов пока нет.",emptyHint:"Оформленные заказы появятся здесь.",status:"Статус",date:"Дата",total:"Итого",items:"Состав заказа",new:"Новый",processing:"В обработке",completed:"Завершён",cancelled:"Отменён",loadError:"Не удалось загрузить заказы."},
+    en:{title:"Your account.",intro:"Your details and order history, all in one place.",details:"Personal details",orders:"My orders",name:"Name",email:"Email address",save:"Save details",saving:"Saving…",saved:"Account details updated.",wishlist:"Wishlist",refresh:"Refresh",loading:"Loading orders…",empty:"No orders yet.",emptyHint:"Your orders will appear here after checkout.",status:"Status",date:"Date",total:"Total",items:"Items",new:"New",processing:"Processing",completed:"Completed",cancelled:"Cancelled",loadError:"Could not load orders."},
+    kg:{title:"Жеке кабинетиңиз.",intro:"Бул жерден маалыматыңызды жана буйрутмаларыңызды көрүңүз.",details:"Жеке маалымат",orders:"Менин буйрутмаларым",name:"Аты",email:"Электрондук почта",save:"Маалыматты сактоо",saving:"Сакталууда…",saved:"Аккаунт маалыматы жаңыртылды.",wishlist:"Тандалгандар",refresh:"Жаңыртуу",loading:"Буйрутмалар жүктөлүүдө…",empty:"Азырынча буйрутма жок.",emptyHint:"Буйрутмаларыңыз бул жерде көрүнөт.",status:"Абалы",date:"Күнү",total:"Жалпысы",items:"Буюмдар",new:"Жаңы",processing:"Иштетилүүдө",completed:"Аяктады",cancelled:"Жокко чыгарылды",loadError:"Буйрутмаларды жүктөө мүмкүн болгон жок."},
+    kz:{title:"Жеке кабинетіңіз.",intro:"Мұнда деректеріңіз бен тапсырыстар тарихыңыз бар.",details:"Жеке деректер",orders:"Менің тапсырыстарым",name:"Аты",email:"Электрондық пошта",save:"Деректерді сақтау",saving:"Сақталуда…",saved:"Аккаунт деректері жаңартылды.",wishlist:"Таңдаулылар",refresh:"Жаңарту",loading:"Тапсырыстар жүктелуде…",empty:"Әзірге тапсырыс жоқ.",emptyHint:"Рәсімделген тапсырыстарыңыз осында көрінеді.",status:"Күйі",date:"Күні",total:"Барлығы",items:"Тауарлар",new:"Жаңа",processing:"Өңделуде",completed:"Аяқталды",cancelled:"Болдырылмады",loadError:"Тапсырыстарды жүктеу мүмкін болмады."}
+  };
+  const t=key=>accountCopy[state.lang]?.[key]??siteCopy[state.lang]?.[key]??translations[state.lang]?.[key]??accountCopy.ru[key]??siteCopy.ru[key]??translations.ru[key]??key;
   const adminCopy={
     ru:{edit:"Изменить",delete:"Удалить",newProduct:"Новое изделие",editingProduct:"Редактирование изделия",cancelEdit:"Отменить",updateProduct:"Сохранить изменения",productUpdated:"Изменения товара сохранены.",badge:"Метка",noBadge:"Без метки",orders:"Заказы",noOrders:"Заказов пока нет.",order:"Заказ",customer:"Покупатель",payment:"Оплата",orderItems:"Состав заказа",visits:"Записи в ателье",noVisits:"Записей пока нет.",visit:"Визит",status:"Статус",phone:"Телефон",address:"Адрес",delivery:"Доставка",newStatus:"Новый",processingStatus:"В обработке",completedStatus:"Завершён",cancelledStatus:"Отменён",orderUpdated:"Статус заказа обновлён.",size:"Размеры",invalidCategory:"Выберите категорию из списка."},
     en:{edit:"Edit",delete:"Delete",newProduct:"New product",editingProduct:"Edit product",cancelEdit:"Cancel",updateProduct:"Save changes",productUpdated:"Product changes saved.",badge:"Label",noBadge:"No label",orders:"Orders",noOrders:"No orders yet.",order:"Order",customer:"Customer",payment:"Payment",orderItems:"Order items",visits:"Atelier appointments",noVisits:"No appointments yet.",visit:"Visit",status:"Status",phone:"Phone",address:"Address",delivery:"Delivery",newStatus:"New",processingStatus:"Processing",completedStatus:"Completed",cancelledStatus:"Cancelled",orderUpdated:"Order status updated.",size:"Sizes",invalidCategory:"Select a valid category."},
@@ -312,9 +318,77 @@
     address.closest("label").classList.toggle("hidden",pickup);
   }
   function renderCheckout(){const items=state.cart.filter(item=>getProduct(item.id));const subtotal=items.reduce((sum,item)=>sum+getProduct(item.id).price*item.quantity,0),copy=shippingCopy[state.lang]||shippingCopy.ru;$("#checkoutItems").innerHTML=items.map(item=>`<div class="checkout-summary-item"><span>${safe(productText(getProduct(item.id),"name"))} · ${safe(item.size)} × ${item.quantity}</span><strong>${formatPrice(getProduct(item.id).price*item.quantity)}</strong></div>`).join("");$('option[value="courier"]',$("#checkoutForm")).textContent=subtotal>=FREE_SHIPPING_THRESHOLD?copy.courierFree:copy.courier;$("#checkoutSubtotal").textContent=formatPrice(subtotal);$("#checkoutShipping").textContent=checkoutShipping()===0?copy.free:formatPrice(checkoutShipping());$("#checkoutTotal").textContent=formatPrice(subtotal+checkoutShipping());}
-  function renderUserState(){const logged=Boolean(state.user);$("#accountSession").classList.toggle("hidden",!logged);$("#authForm").classList.toggle("hidden",logged);if(logged)$("#accountSession").innerHTML=`<p>${safe(t("signedInAs"))} <strong>${safe(state.user.name||state.user.email)}</strong></p><p>${safe(state.user.email)} ${state.user.role==="admin"?"· ADMIN":""}</p><button class="button button-full" id="accountLogout">${safe(t("logout"))}</button>${state.user.role==="admin"?'<button class="text-button" id="accountAdmin" style="margin-top:12px">Open admin panel</button>':""}`;}
+  let accountOrdersRequest=0;
+  function renderCustomerOrders(orders){
+    const list=$("#accountOrdersList");
+    if(!list)return;
+    if(!orders.length){list.innerHTML=`<div class="account-empty"><strong>${safe(t("empty"))}</strong><p>${safe(t("emptyHint"))}</p></div>`;return;}
+    const dateLocale={ru:"ru-RU",en:"en-US",kg:"ky-KG",kz:"kk-KZ"}[state.lang]||"ru-RU";
+    list.innerHTML=orders.map(order=>{
+      const rawDate=order.created_at||order.date;
+      const date=rawDate&&Number.isFinite(Date.parse(rawDate))?new Intl.DateTimeFormat(dateLocale,{dateStyle:"medium"}).format(new Date(rawDate)):"—";
+      const status=["new","processing","completed","cancelled"].includes(order.status)?order.status:"new";
+      const items=Array.isArray(order.items)?order.items.map(item=>{
+        const name=typeof item.name==="object"?(item.name[state.lang]||item.name.ru||item.id):item.name||item.id;
+        return `<li>${safe(name||"—")} · ${safe(item.size||"—")} × ${Number(item.quantity)||1}</li>`;
+      }).join(""):"";
+      return `<article class="account-order-card"><div class="account-order-heading"><strong>${safe(t("order"))} ${safe(order.order_number||order.id||"—")}</strong><span>${safe(date)}</span></div><ul>${items||`<li>—</li>`}</ul><div class="account-order-footer"><span>${safe(t("status"))}: <b data-status="${safe(status)}">${safe(t(status))}</b></span><strong>${safe(formatPrice(order.total))}</strong></div></article>`;
+    }).join("");
+  }
+  async function loadAccountOrders(){
+    const list=$("#accountOrdersList");
+    if(!list||!state.user)return;
+    const request=++accountOrdersRequest,email=state.user.email;
+    list.innerHTML=`<p class="account-loading">${safe(t("loading"))}</p>`;
+    let orders;
+    try{
+      if(backendMode){
+        if(!runtime.configured)throw new Error("Customer account is unavailable.");
+        orders=await apiRequest("auth/orders");
+      }else{
+        orders=state.orders.filter(order=>String(order.accountEmail||order.email).toLowerCase()===String(email).toLowerCase()).sort((a,b)=>Date.parse(b.created_at||b.date||0)-Date.parse(a.created_at||a.date||0));
+      }
+      if(request!==accountOrdersRequest||state.user?.email!==email)return;
+      renderCustomerOrders(Array.isArray(orders)?orders:[]);
+    }catch(error){
+      if(request===accountOrdersRequest&&state.user?.email===email)list.innerHTML=`<p class="account-error">${safe(t("loadError"))}</p>`;
+      throw error;
+    }
+  }
+  function renderUserState(){
+    const logged=Boolean(state.user);
+    $("#authModal").classList.toggle("account-open",logged);
+    $("#authTitle").dataset.i18n=logged?"title":"welcomeBack";
+    $("#authTitle").textContent=t(logged?"title":"welcomeBack");
+    const intro=$(".modal-intro",$("#authModal"));
+    intro.dataset.i18n=logged?"intro":"authIntro";
+    intro.textContent=t(logged?"intro":"authIntro");
+    $("#accountSession").classList.toggle("hidden",!logged);
+    $("#authForm").classList.toggle("hidden",logged);
+    $(".auth-tabs",$("#authModal")).classList.toggle("hidden",logged);
+    if(!logged)return;
+    $("#accountSession").innerHTML=`
+      <div class="account-dashboard">
+        <section class="account-profile">
+          <h3>${safe(t("details"))}</h3>
+          <form id="accountProfileForm">
+            <label>${safe(t("name"))}<input name="name" value="${safe(state.user.name||"")}" required maxlength="120" autocomplete="name"></label>
+            <label>${safe(t("email"))}<input type="email" value="${safe(state.user.email||"")}" readonly></label>
+            <button class="button button-gold button-full" type="submit">${safe(t("save"))}</button>
+          </form>
+          <button class="text-button account-wishlist" id="accountWishlist" type="button">${safe(t("wishlist"))} · ${state.wishlist.length}</button>
+          ${state.user.role==="admin"?`<button class="text-button account-admin-link" id="accountAdmin" type="button">${safe(t("adminSpace"))}</button>`:""}
+          <button class="button button-full account-logout" id="accountLogout" type="button">${safe(t("logout"))}</button>
+        </section>
+        <section class="account-orders">
+          <div class="account-orders-heading"><h3>${safe(t("orders"))}</h3><button class="text-button" id="accountRefresh" type="button">${safe(t("refresh"))}</button></div>
+          <div id="accountOrdersList"><p class="account-loading">${safe(t("loading"))}</p></div>
+        </section>
+      </div>`;
+    loadAccountOrders().catch(error=>console.error("Customer order history failed",error));
+  }
   function setAuthMode(mode){$$(".auth-tab").forEach(button=>button.classList.toggle("active",button.dataset.authMode===mode));const register=mode==="register";$(".auth-name").classList.toggle("hidden",!register);$('input[name="name"]',$(".auth-name")).required=register;$("#authSubmitLabel").textContent=t(register?"register":"login");$('input[name="password"]',$("#authForm")).autocomplete=register?"new-password":"current-password";}
-  function openAuth(admin=false){$("#authForm").reset();renderUserState();setAuthMode("login");$("#authHelp").textContent=backendMode?"Войдите или создайте аккаунт через защищённую базу пользователей.":t("authDemoNote");$("#oauthActions").classList.toggle("hidden",!backendMode||!runtime.oauthProviders.length);if(admin&&!backendMode)$('input[name="email"]',$("#authForm")).value="admin@velvet.com";openPanel("authModal");}
+  function openAuth(admin=false){if(!state.user){$("#authForm").reset();setAuthMode("login");}renderUserState();$("#authHelp").textContent=backendMode?"Войдите или создайте аккаунт через защищённую базу пользователей.":t("authDemoNote");$("#oauthActions").classList.toggle("hidden",!backendMode||!runtime.oauthProviders.length);if(admin&&!backendMode)$('input[name="email"]',$("#authForm")).value="admin@velvet.com";openPanel("authModal");}
   function renderAdmin(){
     $("#adminStats").innerHTML=`<div class="stat-card"><span>${safe(t("productsMetric"))}</span><strong>${state.products.length}</strong></div><div class="stat-card"><span>${safe(t("salesMetric"))}</span><strong>${state.orders.length}</strong></div><div class="stat-card"><span>${safe(t("viewOrders"))}</span><strong>${formatPrice(state.orders.reduce((sum,order)=>sum+(Number(order.total)||0),0))}</strong></div>`;
     $("#adminProductList").innerHTML=state.products.map(product=>`<div class="admin-product-row"><img src="${safe(product.image)}" alt="" onerror="this.onerror=null;this.src='${fallbackImage}'"><span>${safe(productText(product,"name"))}<small>${formatPrice(product.price)} · ${safe(t(product.category))} · ${safe((product.sizes||[]).join(", "))}</small></span><button class="admin-edit-button" data-action="edit-product" data-id="${safe(product.id)}">${safe(adminText("edit"))}</button><button data-action="delete-product" data-id="${safe(product.id)}" aria-label="${safe(adminText("delete"))}">×</button></div>`).join("")||`<p class="admin-empty">${safe(t("emptyCatalog"))}</p>`;
@@ -436,11 +510,16 @@
     if(clickedId==="cartOpen"){renderCart();openPanel("cartDrawer");}
     if(clickedId==="wishlistToggle"){renderWishlist();openPanel("wishlistDrawer");}
     if(clickedId==="accountOpen")openAuth();
+    if(clickedId==="accountWishlist"){renderWishlist();openPanel("wishlistDrawer");}
+    if(clickedId==="accountRefresh"){
+      clicked.disabled=true;
+      loadAccountOrders().catch(error=>toast(`${t("loadError")} ${error.message}`,"error")).finally(()=>{clicked.disabled=false;});
+    }
     if(clickedId==="themeToggle"){state.theme=state.theme==="dark"?"light":"dark";save(STORAGE.theme,state.theme);renderTheme();}
     if(clickedId==="checkoutOpen"){
       if(!state.cart.length){toast(t("emptyCart"));return;}
       if(backendMode&&!runtime.configured){toast("Оформление временно недоступно: сервер магазина не подключён. Попробуйте позже.","error");return;}
-      const form=$("#checkoutForm");form.reset();if(state.user)$('input[name="name"]',form).value=state.user.name||"";updateCheckoutAddress();renderCheckout();openPanel("checkoutModal");
+      const form=$("#checkoutForm");form.reset();if(state.user){$('input[name="name"]',form).value=state.user.name||"";$('input[name="email"]',form).value=state.user.email||"";}updateCheckoutAddress();renderCheckout();openPanel("checkoutModal");
     }
     if(clickedId==="filterToggle"){state.favoritesOnly=!state.favoritesOnly;renderCatalog();}
     if(clickedId==="clearSearch")clearCatalogSearch();
@@ -491,6 +570,37 @@
   $$(".main-nav a").forEach(link=>link.addEventListener("click",()=>{$("#mainNav").classList.remove("open");$("#menuToggle").setAttribute("aria-expanded","false");}));
   $$(".auth-tab").forEach(button=>button.addEventListener("click",()=>setAuthMode(button.dataset.authMode)));
 
+  $("#accountSession").addEventListener("submit",async event=>{
+    const form=event.target.closest("#accountProfileForm");
+    if(!form)return;
+    event.preventDefault();
+    if(!form.reportValidity())return;
+    const name=String(new FormData(form).get("name")||"").trim();
+    const button=$('button[type="submit"]',form);
+    button.disabled=true;
+    button.textContent=t("saving");
+    try{
+      if(backendMode){
+        if(!runtime.configured)throw new Error("Сервер аккаунта не настроен.");
+        const response=await apiRequest("auth/me",{method:"PATCH",body:{name}});
+        state.user={...state.user,...response.user};
+        if(runtime.session){
+          runtime.session.user=response.user;
+          sessionStorage.setItem("vv-session-v1",JSON.stringify(runtime.session));
+        }
+      }else{
+        state.user={...state.user,name};
+        persist();
+      }
+      renderUserState();
+      toast(t("saved"),"toast--success");
+    }catch(error){
+      button.disabled=false;
+      button.textContent=t("save");
+      toast(`Не удалось сохранить данные: ${error.message}`,"toast--error");
+    }
+  });
+
   $("#authForm").addEventListener("submit",async event=>{
     event.preventDefault();const form=event.currentTarget;if(!form.reportValidity())return;
     const data=new FormData(form),mode=$(".auth-tab.active").dataset.authMode,email=String(data.get("email")).trim().toLowerCase(),password=String(data.get("password")),button=$('button[type="submit"]',form);
@@ -502,7 +612,7 @@
         const result=await apiRequest(mode==="register"?"auth/signup":"auth/login",{method:"POST",body:mode==="register"?{name,email,password}:{email,password}});
         setSession(result);toast(mode==="register"?t("registerSuccess"):result.user.role==="admin"?t("adminAccess"):t("loginSuccess"));
         persist();renderUserState();form.reset();
-        if(state.user.role==="admin"){closePanels();showAdmin();}else closePanels();
+        if(state.user.role==="admin"){closePanels();showAdmin();}else openPanel("authModal");
       }else{
       await mockApi(()=>true);const users=read("vv-users-v1",[]);
       if(mode==="register"){
@@ -519,7 +629,7 @@
         state.user={name:user.name||user.email,email,role,token:btoa(unescape(encodeURIComponent(JSON.stringify({sub:email,role,iat:Date.now()}))))};toast(admin?t("adminAccess"):t("loginSuccess"));
       }
       persist();renderUserState();form.reset();
-      if(state.user.role==="admin"){closePanels();showAdmin();}else closePanels();
+      if(state.user.role==="admin"){closePanels();showAdmin();}else openPanel("authModal");
       }
     }catch(error){console.error("Authentication failed",error);toast(`Не удалось войти: ${error.message}`,"error");}
     finally{button.disabled=false;}
@@ -530,7 +640,7 @@
     if(!state.cart.length){toast(t("emptyCart"),"error");closePanels();return;}
     const data=new FormData(form),items=state.cart.filter(item=>getProduct(item.id)).map(item=>({...item,name:productText(getProduct(item.id),"name"),price:getProduct(item.id).price}));
     const subtotal=items.reduce((sum,item)=>sum+item.price*item.quantity,0),shipping=checkoutShipping();
-    let order={id:`VV-${Date.now().toString(36).toUpperCase()}`,items,subtotal,shipping,total:subtotal+shipping,payment:data.get("payment"),delivery:data.get("delivery"),customer:String(data.get("name")),email:String(data.get("email")),phone:String(data.get("phone")),address:String(data.get("address")),date:new Date().toISOString(),status:"new"};
+    let order={id:`VV-${Date.now().toString(36).toUpperCase()}`,items,subtotal,shipping,total:subtotal+shipping,payment:data.get("payment"),delivery:data.get("delivery"),customer:String(data.get("name")),email:String(data.get("email")),accountEmail:state.user?.email||"",phone:String(data.get("phone")),address:String(data.get("address")),date:new Date().toISOString(),status:"new"};
     const button=$('button[type="submit"]',form);button.disabled=true;
     try{
       if(backendMode){
