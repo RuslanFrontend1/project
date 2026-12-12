@@ -52,6 +52,11 @@ class Product(models.Model):
         NEW = "new", "New"
         SALE = "sale", "Bestseller"
 
+    class Availability(models.TextChoices):
+        AVAILABLE = "available", "Available"
+        IN_TRANSIT = "in_transit", "In transit"
+        UNAVAILABLE = "unavailable", "Unavailable"
+
     id = models.CharField(primary_key=True, max_length=80)
     category = models.CharField(max_length=20, choices=Category.choices)
     name = models.JSONField()
@@ -59,6 +64,12 @@ class Product(models.Model):
     price = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     image = models.URLField(max_length=1000)
     sizes = models.JSONField(default=list)
+    stock = models.JSONField(default=dict)
+    availability_status = models.CharField(
+        max_length=20,
+        choices=Availability.choices,
+        default=Availability.UNAVAILABLE,
+    )
     badge = models.CharField(max_length=20, blank=True, choices=Badge.choices)
     rating = models.DecimalField(
         max_digits=2,
@@ -82,15 +93,23 @@ class Order(models.Model):
         PICKUP = "pickup", "Atelier pickup"
 
     class Payment(models.TextChoices):
-        STRIPE = "stripe", "Stripe demo"
+        STRIPE = "stripe", "Stripe"
         MBANK = "mbank", "Mobile wallet"
         CASH = "cash", "Cash / terminal"
 
     class Status(models.TextChoices):
         NEW = "new", "New"
         PROCESSING = "processing", "Processing"
+        IN_TRANSIT = "in_transit", "In transit"
+        DELIVERED = "delivered", "Delivered"
         COMPLETED = "completed", "Completed"
         CANCELLED = "cancelled", "Cancelled"
+
+    class PaymentStatus(models.TextChoices):
+        PENDING = "pending", "Pending"
+        PAID = "paid", "Paid"
+        FAILED = "failed", "Failed"
+        REFUNDED = "refunded", "Refunded"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     order_number = models.CharField(max_length=40, unique=True)
@@ -116,6 +135,14 @@ class Order(models.Model):
         choices=Status.choices,
         default=Status.NEW,
     )
+    payment_status = models.CharField(
+        max_length=20,
+        choices=PaymentStatus.choices,
+        default=PaymentStatus.PENDING,
+    )
+    stripe_checkout_session_id = models.CharField(max_length=255, blank=True)
+    stripe_payment_intent_id = models.CharField(max_length=255, blank=True)
+    stock_released = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

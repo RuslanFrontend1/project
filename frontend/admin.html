@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11110f">
   <title>VELVET &amp; VOID — Панель управления</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
-  <script src="config.js"></script>
+  <script src="/config.js"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -29,24 +30,35 @@
     }
     body.light {
       color-scheme: light;
-      --bg: #f4f1eb;
-      --surface: #fffdf8;
-      --surface-2: #ece8df;
-      --text: #24221e;
-      --muted: #68645c;
-      --soft: #888278;
-      --line: rgba(110,84,38,.22);
-      --gold: #92703b;
-      --gold-bright: #735322;
+      --bg: #f5f2eb;
+      --surface: #fffdfa;
+      --surface-2: #eee9df;
+      --text: #302b24;
+      --muted: #746b5e;
+      --soft: #958a78;
+      --line: rgba(112,84,43,.18);
+      --gold: #997747;
+      --gold-bright: #775a32;
       --danger: #a64638;
       --success: #3a7a4a;
-      --header-bg: rgba(244,241,235,.92);
-      --shadow: 0 24px 80px rgba(56,44,25,.15);
+      --header-bg: rgba(255,253,249,.92);
+      --shadow: 0 24px 80px rgba(66,50,27,.12);
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body { font-family: "DM Sans", sans-serif; font-size: 14px; line-height: 1.55; background: var(--bg); color: var(--text); min-height: 100vh; transition: background .3s, color .3s; }
+    body.light { background-image: linear-gradient(180deg, rgba(255,255,255,.42), transparent 560px); background-repeat: no-repeat; }
+    body.light .login-wrap,
+    body.light .stat-card,
+    body.light .card { border-color: rgba(112,84,43,.16); box-shadow: 0 12px 32px rgba(66,50,27,.07); }
+    body.light .login-wrap { background: linear-gradient(145deg, #fffdfa, #f8f4ec); }
+    body.light .sidebar { box-shadow: 6px 0 24px rgba(66,50,27,.05); }
+    body.light .topbar { background: rgba(255,253,249,.88); }
+    body.light .status-select { background: var(--surface); }
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus { -webkit-text-fill-color: var(--text); box-shadow: 0 0 0 1000px var(--surface) inset; }
     button, input, textarea, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
     a { color: inherit; text-decoration: none; }
@@ -511,6 +523,18 @@
                 <label><input type="checkbox" name="sizes" value="L" checked> L</label>
               </div>
             </div>
+            <div class="form-group">
+              <label for="productStock">Остаток по размерам</label>
+              <input id="productStock" type="text" name="stock" value="XS: 0, S: 0, M: 0, L: 0" required placeholder="XS: 0, S: 0, M: 0, L: 0">
+            </div>
+            <div class="form-group">
+              <label for="productAvailability">Статус товара</label>
+              <select id="productAvailability" name="availability_status" required>
+                <option value="unavailable">Недоступен</option>
+                <option value="in_transit">В пути</option>
+                <option value="available">В наличии</option>
+              </select>
+            </div>
             <div style="display:flex;gap:12px;margin-top:8px">
               <button class="btn" type="submit"><span id="productSubmitLabel">Сохранить</span><span>↗</span></button>
               <button class="text-btn" type="button" id="cancelProductEdit">Отменить</button>
@@ -582,7 +606,7 @@
 
 <script>
 (() => {
-  const API = String(window.VV_CONFIG?.apiBaseUrl || 'https://project-bj2y.onrender.com').replace(/\/+$/, '');
+  const API = String(window.VV_CONFIG?.apiBaseUrl ?? 'https://project-bj2y.onrender.com').replace(/\/+$/, '');
   const SESSION_KEY = 'vv-session-v1';
 
   // ── State ──
@@ -590,7 +614,12 @@
   let allOrders = [];
   let allVisits = [];
   let allProducts = [];
-  let theme = localStorage.getItem('vv-theme-v1') || 'dark';
+  const parseTheme = value => {
+    if (value === 'light' || value === 'dark') return value;
+    try { return JSON.parse(value) === 'light' ? 'light' : 'dark'; }
+    catch { return 'dark'; }
+  };
+  let theme = parseTheme(localStorage.getItem('vv-theme-v1'));
   let lang = localStorage.getItem('vv-language-v1') || 'ru';
 
   // ── i18n ──
@@ -634,10 +663,12 @@
   function applyTheme() {
     document.body.classList.toggle('light', theme === 'light');
     document.getElementById('themeBtn').textContent = theme === 'light' ? '☾' : '☼';
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = theme === 'light' ? '#f5f2eb' : '#11110f';
   }
   document.getElementById('themeBtn').addEventListener('click', () => {
     theme = theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('vv-theme-v1', theme);
+    localStorage.setItem('vv-theme-v1', JSON.stringify(theme));
     applyTheme();
   });
   applyTheme();
@@ -665,7 +696,7 @@
 
   // Listen for theme/lang changes from main site (other tab)
   window.addEventListener('storage', e => {
-    if (e.key === 'vv-theme-v1') { theme = e.newValue || 'dark'; applyTheme(); }
+    if (e.key === 'vv-theme-v1') { theme = parseTheme(e.newValue); applyTheme(); }
     if (e.key === 'vv-language-v1') { lang = e.newValue || 'ru'; applyLang(); }
   });
 
@@ -1006,7 +1037,7 @@
 
   // ── Status badge ──
   function statusBadge(s) {
-    const labels = { new: 'Новый', processing: 'В обработке', completed: 'Завершён', cancelled: 'Отменён' };
+    const labels = { new: 'Новый', processing: 'В обработке', in_transit: 'В пути', delivered: 'Доставлен', completed: 'Завершён', cancelled: 'Отменён' };
     return `<span class="badge badge-${s || 'new'}">${esc(labels[s] || s || 'Новый')}</span>`;
   }
 
@@ -1021,7 +1052,7 @@
         <img src="${esc(p.image)}" alt="" onerror="this.src='https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=200&q=60'">
         <div class="product-row-info">
           <div class="product-row-name">${esc(name)}</div>
-          <div class="product-row-meta">${fmt(p.price)} · ${esc(catMap[p.category] || p.category)} · ${esc((p.sizes || []).join(', '))}</div>
+          <div class="product-row-meta">${fmt(p.price)} · ${esc(catMap[p.category] || p.category)} · ${esc((p.sizes || []).join(', '))} · ${esc(({ available: 'В наличии', in_transit: 'В пути', unavailable: 'Недоступен' })[p.availability_status] || 'Недоступен')} · ${esc((p.sizes || []).map(size => `${size}: ${Number(p.stock?.[size]) || 0}`).join(', '))}</div>
         </div>
         <div class="product-row-actions">
           <button class="btn btn-sm btn-outline" onclick="startEdit('${esc(p.id)}')"><span>Изменить</span></button>
@@ -1037,17 +1068,20 @@
     if (!allOrders.length) { tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:36px;color:var(--soft);font-size:11px">Нет заказов</td></tr>'; return; }
     const deliveryMap = { courier: 'Курьер', pickup: 'Самовывоз' };
     const paymentMap = { stripe: 'Stripe', mbank: 'MBANK', cash: 'Наличные' };
+    const paymentStatusMap = { pending: 'Ожидает оплаты', paid: 'Оплачен', failed: 'Оплата не прошла', refunded: 'Возвращён' };
     tb.innerHTML = [...allOrders].reverse().map(o => `<tr>
       <td style="font-size:10px;color:var(--muted)">${esc(o.order_number || o.id?.toString().slice(0, 8) || '—')}</td>
       <td>${esc(o.customer)}<br><span style="font-size:9px;color:var(--muted)">${esc(o.email)}</span></td>
       <td style="font-size:10px">${esc(o.phone || '—')}</td>
       <td style="font-size:10px">${esc(deliveryMap[o.delivery] || o.delivery || '—')}</td>
-      <td style="font-size:10px">${esc(paymentMap[o.payment] || o.payment || '—')}</td>
+      <td style="font-size:10px">${esc(paymentMap[o.payment] || o.payment || '—')}<br><span style="color:var(--muted)">${esc(paymentStatusMap[o.payment_status] || 'Ожидает оплаты')}</span></td>
       <td style="color:var(--gold-bright)">${fmt(o.total)}</td>
       <td>
         <select class="status-select" onchange="updateOrderStatus('${esc(o.id)}', this.value)">
           <option value="new" ${o.status === 'new' ? 'selected' : ''}>Новый</option>
           <option value="processing" ${o.status === 'processing' ? 'selected' : ''}>В обработке</option>
+          <option value="in_transit" ${o.status === 'in_transit' ? 'selected' : ''}>В пути</option>
+          <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>Доставлен</option>
           <option value="completed" ${o.status === 'completed' ? 'selected' : ''}>Завершён</option>
           <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Отменён</option>
         </select>
@@ -1071,10 +1105,15 @@
   // ── Update order status ──
   window.updateOrderStatus = async (id, status) => {
     try {
-      await api(`admin/orders/${encodeURIComponent(id)}`, { method: 'PATCH', body: { status } });
+      const result = await api(`admin/orders/${encodeURIComponent(id)}`, { method: 'PATCH', body: { status } });
       const o = allOrders.find(x => x.id === id);
       if (o) o.status = status;
       toast('Статус обновлён', 'success');
+      if (result.emailNotification && !result.emailNotification.configured) {
+        toast('Статус сохранён, но email-уведомления не настроены', 'error');
+      } else if (result.emailNotification && !result.emailNotification.sent) {
+        toast('Статус сохранён, но письмо не отправлено', 'error');
+      }
     } catch (err) {
       toast('Не удалось обновить: ' + err.message, 'error');
       renderOrders();
@@ -1097,11 +1136,14 @@
   });
 
   function resetProductForm() {
-    document.getElementById('productForm').reset();
+    const form = document.getElementById('productForm');
+    form.reset();
     document.getElementById('editProductId').value = '';
     document.getElementById('productFormTitle').textContent = 'Новое изделие';
     document.getElementById('productSubmitLabel').textContent = 'Сохранить';
     document.querySelectorAll('#productForm input[name="sizes"]').forEach(cb => { cb.checked = true; });
+    form.elements.stock.value = 'XS: 0, S: 0, M: 0, L: 0';
+    form.elements.availability_status.value = 'unavailable';
   }
 
   window.startEdit = (id) => {
@@ -1120,6 +1162,8 @@
     document.querySelectorAll('#productForm input[name="sizes"]').forEach(cb => {
       cb.checked = (p.sizes || []).includes(cb.value);
     });
+    form.elements.stock.value = (p.sizes || []).map(size => `${size}: ${Number(p.stock?.[size]) || 0}`).join(', ');
+    form.elements.availability_status.value = p.availability_status || 'unavailable';
     document.getElementById('productFormTitle').textContent = 'Редактировать изделие';
     document.getElementById('productSubmitLabel').textContent = 'Сохранить изменения';
     document.getElementById('productFormCard').style.display = 'block';
@@ -1132,6 +1176,28 @@
     const editId = document.getElementById('editProductId').value;
     const sizes = [...form.querySelectorAll('input[name="sizes"]:checked')].map(cb => cb.value);
     if (!sizes.length) { toast('Выберите хотя бы один размер', 'error'); return; }
+    const stockBySize = {};
+    for (const entry of form.elements.stock.value.split(',')) {
+      const match = entry.trim().match(/^(XS|S|M|L)\s*:\s*(\d+)$/i);
+      if (!match || Object.prototype.hasOwnProperty.call(stockBySize, match[1].toUpperCase())) {
+        toast('Укажите остаток для каждого выбранного размера, например XS: 2, S: 0', 'error');
+        return;
+      }
+      const quantity = Number(match[2]);
+      if (!Number.isSafeInteger(quantity) || quantity > 100000) {
+        toast('Остаток должен быть целым числом от 0 до 100000', 'error');
+        return;
+      }
+      stockBySize[match[1].toUpperCase()] = quantity;
+    }
+    const stock = {};
+    for (const size of sizes) {
+      if (!Object.prototype.hasOwnProperty.call(stockBySize, size)) {
+        toast('Укажите остаток для каждого выбранного размера', 'error');
+        return;
+      }
+      stock[size] = stockBySize[size];
+    }
     const name = form.elements.name.value.trim();
     const desc = form.elements.description.value.trim();
     const image = form.elements.image.value.trim();
@@ -1144,6 +1210,8 @@
       badge: form.elements.badge.value,
       image,
       sizes,
+      stock,
+      availability_status: form.elements.availability_status.value,
     };
     const btn = form.querySelector('button[type="submit"]');
     btn.disabled = true;

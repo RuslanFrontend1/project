@@ -8,7 +8,7 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
-        value: 3.8.20
+        value: 3.12.8
       - key: SECRET_KEY
         generateValue: true
       - key: DEBUG
@@ -17,6 +17,16 @@ services:
         value: .onrender.com
       - key: DATABASE_URL
         sync: false
+      - key: STRIPE_ENABLED
+        value: "false"
+      - key: STRIPE_LIVE_PAYMENTS_ENABLED
+        value: "false"
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_CURRENCY
+        value: KGS
       - key: FRONTEND_ORIGINS
         value: https://project-jz5q.netlify.app
       - key: TELEGRAM_BOT_TOKEN
@@ -46,6 +56,10 @@ services:
       - key: GMAIL_API_CLIENT_SECRET
         sync: false
       - key: GMAIL_API_REFRESH_TOKEN
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: RESEND_API_KEY
         sync: false
       - key: BREVO_API_KEY
         sync: false

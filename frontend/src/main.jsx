@@ -1,0 +1,30 @@
+import "../style.css";
+import "../components/components.css";
+import { mountLegalPage, mountStorefrontViews } from "./react-views.jsx";
+
+const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+const pageRoutes = {
+  "/collection": "collection",
+  "/story": "story",
+  "/reviews": "reviews",
+  "/faq": "faq",
+  "/atelier": "atelier",
+};
+const legalRoutes = {
+  "/terms": "terms",
+  "/delivery": "delivery",
+  "/returns": "returns",
+  "/privacy": "privacy",
+};
+document.body.classList.add(legalRoutes[currentPath] ? "page-legal" : `page-${pageRoutes[currentPath] || "home"}`);
+
+document.querySelectorAll(".main-nav a").forEach((link) => {
+  const linkPath = new URL(link.href).pathname.replace(/\/+$/, "");
+  if (linkPath === currentPath) {
+    link.setAttribute("aria-current", "page");
+  }
+});
+
+mountStorefrontViews();
+if (legalRoutes[currentPath]) mountLegalPage(legalRoutes[currentPath]);
+await import("../app.js");

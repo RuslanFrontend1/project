@@ -1,3 +1,5 @@
+import catalogProducts from "../backend/store/data/products.json";
+
 (() => {
   "use strict";
 
@@ -25,24 +27,24 @@
     }
   };
 
-  const seedProducts = [
-    {id:"coat-01",category:"outerwear",name:{ru:"Пальто «Тихая сила»",en:"Quiet Strength Coat",kg:"«Жумшак күч» пальтосу",kz:"«Тыныш күш» пальтосы"},description:{ru:"Объёмное пальто с мягкой линией плеча и поясом из итальянской шерсти. Продуманный силуэт для прохладных городских дней.",en:"An oversized coat with a soft shoulder line and a self-tie belt, cut from Italian wool. A thoughtful silhouette for crisp city days.",kg:"Италия жүнүнөн тигилген, ийини жумшак жана куру бар кенен пальто. Шаардын салкын күндөрүнө ылайыктуу силуэт.",kz:"Италиялық жүннен тігілген, иығы жұмсақ әрі белдігі бар кең пальто. Қаланың салқын күндеріне арналған пішін."},price:24800,image:"https://images.unsplash.com/photo-1539533018447-63fcce2678e3?auto=format&fit=crop&w=900&q=82",sizes:["XS","S","M","L"],badge:"sale",rating:4.9,reviews:12},
-    {id:"suit-02",category:"suits",name:{ru:"Костюм «Новый ритм»",en:"New Rhythm Suit",kg:"«Жаңы ыргак» костюму",kz:"«Жаңа ырғақ» костюмі"},description:{ru:"Свободный двубортный жакет и прямые брюки из дышащей смесовой ткани. Одинаково выразителен вместе и по отдельности.",en:"An easy double-breasted blazer and straight-leg trousers in breathable blended fabric. A considered set, equally expressive worn together or apart.",kg:"Дем алуучу кездемеден тигилген кенен жакет жана түз шым. Өз-өзүнчө да, чогуу да жарашыктуу.",kz:"Ауа өткізетін матадан тігілген кең жакет пен тік шалбар. Жеке де, бірге де жарасымды."},price:21900,image:"https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=900&q=82",sizes:["XS","S","M","L"],badge:"new",rating:4.8,reviews:8},
-    {id:"knit-03",category:"knitwear",name:{ru:"Свитер «Первый снег»",en:"First Snow Sweater",kg:"«Алгачкы кар» свитери",kz:"«Алғашқы қар» жемпірі"},description:{ru:"Мягкий объёмный свитер из натурального кашемира и шерсти мериноса. Нежная фактура и спущенное плечо для повседневных ритуалов.",en:"A softly oversized knit in natural cashmere and merino wool. A gentle texture and dropped shoulder, made for everyday rituals.",kg:"Табигый кашемир менен меринос жүнүнөн жумшак кенен свитер. Жагымдуу фактурасы жана түшүрүлгөн ийини бар.",kz:"Табиғи кашемир мен меринос жүнінен тоқылған жұмсақ кең жемпір. Жағымды текстурасы мен түсірілген иығы бар."},price:13900,image:"https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=900&q=82",sizes:["XS","S","M","L"],badge:"",rating:4.9,reviews:16},
-    {id:"coat-04",category:"outerwear",name:{ru:"Тренч «Между строк»",en:"Between the Lines Trench",kg:"«Саптардын арасында» тренчи",kz:"«Жолдар арасында» тренчі"},description:{ru:"Лёгкий тренч из хлопка с водоотталкивающей отделкой. Съёмный пояс, глубокие карманы и подкладка с авторским принтом.",en:"A lightweight cotton trench with a water-resistant finish. A removable belt, deep pockets and a custom printed lining.",kg:"Суу өткөрбөс иштетүүсү бар жеңил пахта тренчи. Алынуучу кур, терең чөнтөктөр жана автордук астар.",kz:"Су өткізбейтін өңдеуі бар жеңіл мақта тренчі. Алынбалы белдік, терең қалталар мен авторлық астар."},price:19200,image:"https://images.unsplash.com/photo-1548126032-079a0fb0099d?auto=format&fit=crop&w=900&q=82",sizes:["XS","S","M","L"],badge:"",rating:4.7,reviews:6},
-    {id:"suit-05",category:"suits",name:{ru:"Жилет «Своя линия»",en:"Own Line Waistcoat",kg:"«Өз сызыгың» жилети",kz:"«Өз сызығың» жилеті"},description:{ru:"Структурный жилет из фактурной ткани, вдохновлённый мужским портновским искусством. Носите самостоятельно или поверх рубашки.",en:"A structured waistcoat in tactile fabric, inspired by traditional tailoring. Wear it on its own or layered over a shirt.",kg:"Эркектердин классикалык тигүү өнөрүнөн шыктанган фактуралуу жилет. Өзүнчө же көйнөктүн үстүнөн кийиңиз.",kz:"Классикалық ерлер тігін өнерінен шабыт алған текстуралы жилет. Жеке немесе жейденің үстінен киіңіз."},price:11600,image:"https://images.unsplash.com/photo-1591369822096-ffd140ec948f?auto=format&fit=crop&w=900&q=82",sizes:["XS","S","M","L"],badge:"new",rating:4.8,reviews:9},
-    {id:"knit-06",category:"knitwear",name:{ru:"Кардиган «Тёплый воздух»",en:"Warm Air Cardigan",kg:"«Жылуу аба» кардиганы",kz:"«Жылы ауа» кардиганы"},description:{ru:"Удлинённый кардиган из мягкой мериносовой шерсти с перламутровыми пуговицами. Тёплый слой, который хочется носить каждый день.",en:"An elongated cardigan in soft merino wool with mother-of-pearl buttons. The kind of warm layer you reach for every day.",kg:"Жумшак меринос жүнүнөн тигилген, бермет топчулары бар узун кардиган. Күн сайын кийгиңиз келген жылуу катмар.",kz:"Жұмсақ меринос жүнінен тігілген, інжу түймелері бар ұзын кардиган. Күнде кигіңіз келетін жылы қабат."},price:15400,image:"https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=900&q=82",sizes:["XS","S","M","L"],badge:"",rating:4.9,reviews:11},
-    {id:"coat-07",category:"outerwear",name:{ru:"Куртка «Тихий вечер»",en:"Quiet Evening Jacket",kg:"«Тынч кеч» курткасы",kz:"«Тыныш кеш» күртесі"},description:{ru:"Укороченная куртка с мягкой стёганой фактурой и высоким воротником. Лёгкий утеплитель и матовая фурнитура.",en:"A cropped jacket with soft quilting and a high collar. Light insulation and understated matte hardware.",kg:"Жумшак тигиштүү фактурасы жана бийик жакасы бар кыска куртка. Жеңил жылуулоочу катмар жана күңүрт фурнитура.",kz:"Жұмсақ тігісті фактурасы мен биік жағасы бар қысқа күрте. Жеңіл жылытқыш қабаты мен күңгірт фурнитура."},price:17800,image:"https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=70",sizes:["XS","S","M","L"],badge:"",rating:4.8,reviews:5},
-    {id:"knit-08",category:"knitwear",name:{ru:"Топ «Вторая кожа»",en:"Second Skin Top",kg:"«Экинчи тери» топу",kz:"«Екінші тері» топы"},description:{ru:"Лаконичный топ из тонкого хлопкового трикотажа с деликатной отделкой. Мягкая основа для многослойных образов.",en:"A clean-lined top in fine cotton knit with delicate finishing. A soft foundation for layered looks.",kg:"Назик жасалгалуу жука пахта трикотажынан тигилген жөнөкөй топ. Катмарлап кийүүгө ыңгайлуу.",kz:"Нәзік әрленген жұқа мақта трикотажынан тігілген қарапайым топ. Қабаттап киюге ыңғайлы."},price:7800,image:"https://images.unsplash.com/photo-1551163943-3f6a855d1153?auto=format&fit=crop&w=900&q=82",sizes:["XS","S","M","L"],badge:"",rating:4.6,reviews:4}
-  ];
+  const seedProducts = catalogProducts.map(({reviews_count, ...product}) => ({...product,reviews:reviews_count}));
 
   const STORAGE={products:"vv-products-v1",cart:"vv-cart-v1",wishlist:"vv-wishlist-v1",theme:"vv-theme-v1",language:"vv-language-v1",user:"vv-user-v1",users:"vv-users-v1",orders:"vv-orders-v1",reviews:"vv-reviews-v1",subscribers:"vv-subscribers-v1",visits:"vv-visits-v1"};
+  const localDevelopment=["localhost","127.0.0.1"].includes(location.hostname);
   const backendMode=location.protocol!=="file:"&&!new URLSearchParams(location.search).has("demo");
-  const runtime={configured:false,oauthProviders:[],cloudinaryCloudName:"",cloudinaryUploadPreset:"",telegramConfigured:false,session:null,page:1,pages:1,apiReviews:[]};
+  const runtime={configured:false,stripeConfigured:false,stripeCurrency:"KGS",oauthProviders:[],cloudinaryCloudName:"",cloudinaryUploadPreset:"",telegramConfigured:false,session:null,page:1,pages:1,apiReviews:[]};
   const read=(key,fallback)=>{try{const value=localStorage.getItem(key);return value===null?fallback:JSON.parse(value);}catch{return fallback;}};
   const save=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
-  const state={products:read(STORAGE.products,seedProducts),cart:read(STORAGE.cart,[]),wishlist:read(STORAGE.wishlist,[]),theme:read(STORAGE.theme,"dark"),lang:read(STORAGE.language,"ru"),user:backendMode?null:read(STORAGE.user,null),orders:read(STORAGE.orders,[]),reviews:read(STORAGE.reviews,{}),category:"all",search:"",favoritesOnly:false,sort:"newest",detailId:null,selectedSize:"",adminEditingProductId:null};
+  const parseTheme=value=>{if(value==="light"||value==="dark")return value;try{return JSON.parse(value)==="light"?"light":"dark";}catch{return "dark";}};
+  const readTheme=()=>{try{return parseTheme(localStorage.getItem(STORAGE.theme));}catch{return "dark";}};
+  const state={products:read(STORAGE.products,seedProducts),cart:read(STORAGE.cart,[]),wishlist:read(STORAGE.wishlist,[]),theme:readTheme(),lang:read(STORAGE.language,"ru"),user:backendMode?null:read(STORAGE.user,null),orders:read(STORAGE.orders,[]),reviews:read(STORAGE.reviews,{}),category:"all",search:"",favoritesOnly:false,sort:"newest",detailId:null,selectedSize:"",adminEditingProductId:null};
   if(!Array.isArray(state.products)||!state.products.length)state.products=seedProducts;
+  if(localStorage.getItem("vv-catalog-version")!=="2"){
+    const storedIds=new Set(state.products.map(product=>product.id));
+    const newProducts=seedProducts.filter(product=>!storedIds.has(product.id));
+    if(newProducts.length){state.products.push(...newProducts);save(STORAGE.products,state.products);}
+    localStorage.setItem("vv-catalog-version","2");
+  }
   if(!Array.isArray(state.cart))state.cart=[];if(!Array.isArray(state.wishlist))state.wishlist=[];
   if(!Array.isArray(state.orders))state.orders=[];if(!state.reviews||typeof state.reviews!=="object")state.reviews={};
 
@@ -86,7 +88,7 @@
     const page=reset?1:runtime.page+1;
     const params=new URLSearchParams({page:String(page),pageSize:"24",search:state.search,category:state.category,sort:state.sort});
     const previousProducts=state.products;
-    if(reset)$("#productGrid").innerHTML=Array.from({length:6},()=>'<div class="product-skeleton" aria-hidden="true"><div></div><i></i><i></i></div>').join("");
+    if(reset)window.VVReact.renderProductSkeletons(6);
     try{
       const data=await apiRequest(`products?${params}`);
       if(!isCurrent())return;
@@ -100,12 +102,15 @@
     if(!backendMode)return;
     setBackendAvailability(false);
     setAppStatus("Подключаем сервер и базу данных…");
-    $("#productGrid").innerHTML=Array.from({length:6},()=>'<div class="product-skeleton" aria-hidden="true"><div></div><i></i><i></i></div>').join("");
+    window.VVReact.renderProductSkeletons(6);
     try{
       const config=await apiRequest("config");
       if(!config.configured){renderCatalog();setAppStatus("Серверная база данных не настроена. Каталог открыт для просмотра; отправка форм и оформление заказов недоступны.","error");return;}
       runtime.configured=true;runtime.oauthProviders=config.oauthProviders||[];
+      runtime.stripeConfigured=Boolean(config.stripeConfigured);
+      runtime.stripeCurrency=String(config.stripeCurrency||"KGS").toUpperCase();
       setBackendAvailability(true);
+      applyPaymentConfiguration();
       runtime.telegramConfigured=Boolean(config.telegramConfigured);
       runtime.cloudinaryCloudName=config.cloudinaryCloudName||"";runtime.cloudinaryUploadPreset=config.cloudinaryUploadPreset||"";
       if(runtime.session?.accessToken){
@@ -130,7 +135,7 @@
       catch(error){reviewError=`Отзывы временно недоступны: ${error.message}`;console.error("Review loading failed",error);}
       renderCustomerReviews();renderUserState();setAppStatus(reviewError,reviewError?"error":"");
       if(location.pathname.replace(/\/+$/,"")==="/admin"||new URLSearchParams(location.search).has("admin")){if(state.user?.role==="admin")showAdmin();else openAuth(true);}
-    }catch(error){runtime.configured=false;setBackendAvailability(false);state.products=seedProducts;renderCatalog();setAppStatus(`Не удалось подключиться к серверу: ${error.message} Каталог показан в демонстрационном режиме; оформление заказов и отправка форм недоступны.`,"error");}
+    }catch(error){runtime.configured=false;setBackendAvailability(false);state.products=seedProducts;renderCatalog();const message=localDevelopment?"Локальный сервер недоступен. Запустите Django командой python manage.py runserver 8000 из папки backend.":"Не удалось подключиться к серверу.";setAppStatus(`${message} (${error.message}) Каталог показан в демонстрационном режиме; оформление заказов и отправка форм недоступны.`,"error");}
   }
   const siteCopy={
     ru:{navReviews:"Отзывы",navFaq:"Вопросы",valuesEyebrow:"НАШ ПОДХОД",valuesTitle:"Продумано.<br><em>Сделано с чувством.</em>",valuesNote:"Не гнаться за количеством.<br>Выбирать то, что останется с вами.",valueLocalTitle:"Создано в Бишкеке",valueLocalText:"Работаем рядом с вами и бережно относимся к ремеслу, деталям и людям, которые создают наши вещи.",valueSmallTitle:"Небольшие тиражи",valueSmallText:"Выпускаем коллекции ограниченными партиями — чтобы выбирать осознанно и носить дольше.",valueAtelierTitle:"Внимание к посадке",valueAtelierText:"В ателье можно примерить вещи, посмотреть на ткани и подобрать силуэт в спокойной обстановке.",reviewsEyebrow:"ВАШИ ВПЕЧАТЛЕНИЯ",reviewsTitle:"Отзывы<br><em>наших покупателей.</em>",reviewsNote:"Честные отзывы покупателей,<br>оставленные на страницах изделий.",reviewsEmptyTitle:"Пока здесь тихо.",reviewsEmptyText:"Будьте первым, кто поделится впечатлением об изделии. Ваш отзыв появится здесь после публикации.",reviewsExplore:"Открыть коллекцию",reviewFor:"Отзыв об изделии",faqEyebrow:"ПОЛЕЗНО ЗНАТЬ",faqTitle:"Перед тем,<br><em>как выбрать.</em>",faqNote:"Коротко ответили на вопросы,<br>которые помогают сделать выбор.",faqSizeQuestion:"Как подобрать размер?",faqSizeAnswer:"Откройте карточку изделия и загляните в размерный гид. Там указаны ориентировочные мерки груди, талии и бёдер. Если сомневаетесь, запишитесь на примерку в ателье.",faqDeliveryQuestion:"Как получить заказ?",faqDeliveryAnswer:"Для заказов доступны курьерская доставка по Бишкеку за 300 сом и бесплатный самовывоз из ателье. Выберите удобный вариант при оформлении.",faqAtelierQuestion:"Можно ли сначала примерить вещь?",faqAtelierAnswer:"Да. Запишитесь на визит через форму на сайте: ателье находится по адресу ул. Токтогула, 125 и открыто со вторника по воскресенье, с 11:00 до 20:00.",faqReviewQuestion:"Как оставить отзыв?",faqReviewAnswer:"Откройте карточку изделия, выберите оценку, напишите впечатление и нажмите «Опубликовать отзыв». Отзывы появятся в этом разделе."},
@@ -152,6 +157,19 @@
     kz:{edit:"Өзгерту",delete:"Жою",newProduct:"Жаңа бұйым",editingProduct:"Бұйымды өзгерту",cancelEdit:"Болдырмау",updateProduct:"Өзгерістерді сақтау",productUpdated:"Бұйым өзгерістері сақталды.",badge:"Белгі",noBadge:"Белгісіз",orders:"Тапсырыстар",noOrders:"Әзірге тапсырыс жоқ.",order:"Тапсырыс",customer:"Сатып алушы",payment:"Төлем",orderItems:"Тапсырыс құрамы",visits:"Ательеге жазылулар",noVisits:"Әзірге жазылу жоқ.",visit:"Кездесу",status:"Күйі",phone:"Телефон",address:"Мекенжай",delivery:"Жеткізу",newStatus:"Жаңа",processingStatus:"Өңделуде",completedStatus:"Аяқталды",cancelledStatus:"Болдырылмады",orderUpdated:"Тапсырыс күйі жаңартылды.",size:"Өлшемдер",invalidCategory:"Тізімнен дұрыс санатты таңдаңыз."}
   };
   const adminText=key=>adminCopy[state.lang]?.[key]??adminCopy.ru[key];
+  const commerceCopy={
+    ru:{available:"В наличии",in_transit:"В пути",unavailable:"Недоступен",pending:"Ожидает оплаты",paid:"Оплачен",failed:"Оплата не прошла",refunded:"Возвращён",new:"Новый",processing:"В обработке",delivered:"Доставлен",completed:"Завершён",cancelled:"Отменён",stock:"Остаток по размерам",stockPlaceholder:"XS: 0, S: 0, M: 0, L: 0",availability:"Наличие",outOfStock:"Этот размер сейчас недоступен.",paymentUnavailable:"Оплата картой пока не настроена.",emailNotConfigured:"Заказ принят, но email-уведомления не настроены.",emailFailed:"Заказ принят, но письмо не отправлено. Свяжитесь с магазином.",agreePolicies:"Соглашаюсь с документами магазина:",paymentSuccess:"Оплата отправлена на подтверждение. Статус заказа обновится после проверки платежа.",paymentCancelled:"Оплата не завершена. Корзина сохранена.",paymentDisclaimerReady:"Вы будете перенаправлены на защищённую страницу Stripe Checkout.",paymentDisclaimerOff:"Оплата картой недоступна; выберите наличные или терминал.",emailPayment:"Статус оплаты",paymentUnknown:"Статус оплаты неизвестен"},
+    en:{available:"Available",in_transit:"In transit",unavailable:"Unavailable",pending:"Payment pending",paid:"Paid",failed:"Payment failed",refunded:"Refunded",new:"New",processing:"Processing",delivered:"Delivered",completed:"Completed",cancelled:"Cancelled",stock:"Stock by size",stockPlaceholder:"XS: 0, S: 0, M: 0, L: 0",availability:"Availability",outOfStock:"This size is currently unavailable.",paymentUnavailable:"Card payments are not configured yet.",emailNotConfigured:"Order received, but email notifications are not configured.",emailFailed:"Order received, but the email could not be sent. Contact the store.",agreePolicies:"I agree to the store policies:",paymentSuccess:"Payment is awaiting confirmation. The order status will update once verified.",paymentCancelled:"Payment was not completed. Your cart is saved.",paymentDisclaimerReady:"You will be redirected to secure Stripe Checkout.",paymentDisclaimerOff:"Card payments are unavailable; choose cash or terminal.",emailPayment:"Payment",paymentUnknown:"Payment status unavailable"},
+    kg:{available:"Бар",in_transit:"Жолдо",unavailable:"Жок",pending:"Төлөм күтүлүүдө",paid:"Төлөндү",failed:"Төлөм өткөн жок",refunded:"Кайтарылды",new:"Жаңы",processing:"Иштетилүүдө",delivered:"Жеткирилди",completed:"Аяктады",cancelled:"Жокко чыгарылды",stock:"Өлчөм боюнча калдык",stockPlaceholder:"XS: 0, S: 0, M: 0, L: 0",availability:"Жеткиликтүүлүк",outOfStock:"Бул өлчөм азыр жеткиликтүү эмес.",paymentUnavailable:"Карта менен төлөө азырынча жөндөлгөн эмес.",emailNotConfigured:"Буйрутма кабыл алынды, бирок email жөндөлгөн эмес.",emailFailed:"Буйрутма кабыл алынды, бирок кат жөнөтүлгөн жок.",agreePolicies:"Дүкөндүн шарттарына макулмун:",paymentSuccess:"Төлөм ырастоону күтүп жатат. Төлөм текшерилгенден кийин буйрутманын абалы жаңыланат.",paymentCancelled:"Төлөм аяктаган жок. Себетиңиз сакталды.",paymentDisclaimerReady:"Сиз Stripe Checkout коопсуз төлөм барагына өтөсүз.",paymentDisclaimerOff:"Карта менен төлөө жеткиликсиз; накталай акчаны же терминалды тандаңыз.",emailPayment:"Төлөм",paymentUnknown:"Төлөм абалы белгисиз"},
+    kz:{available:"Қолжетімді",in_transit:"Жолда",unavailable:"Қолжетімсіз",pending:"Төлем күтілуде",paid:"Төленді",failed:"Төлем өтпеді",refunded:"Қайтарылды",new:"Жаңа",processing:"Өңделуде",delivered:"Жеткізілді",completed:"Аяқталды",cancelled:"Болдырылмады",stock:"Өлшем бойынша қор",stockPlaceholder:"XS: 0, S: 0, M: 0, L: 0",availability:"Қолжетімділік",outOfStock:"Бұл өлшем қазір қолжетімсіз.",paymentUnavailable:"Картамен төлеу әлі бапталмаған.",emailNotConfigured:"Тапсырыс қабылданды, бірақ email бапталмаған.",emailFailed:"Тапсырыс қабылданды, бірақ хат жіберілмеді.",agreePolicies:"Дүкен шарттарымен келісемін:",paymentSuccess:"Төлем расталуды күтуде. Төлем тексерілгеннен кейін тапсырыс күйі жаңартылады.",paymentCancelled:"Төлем аяқталған жоқ. Себетіңіз сақталды.",paymentDisclaimerReady:"Сіз Stripe Checkout қауіпсіз төлем бетіне өтесіз.",paymentDisclaimerOff:"Картамен төлеу қолжетімсіз; қолма-қол ақшаны немесе терминалды таңдаңыз.",emailPayment:"Төлем",paymentUnknown:"Төлем күйі белгісіз"}
+  };
+  const policyLinkCopy={
+    ru:{terms:"Условия заказа",delivery:"Доставка",returns:"Возврат",privacy:"Конфиденциальность"},
+    en:{terms:"Terms",delivery:"Delivery",returns:"Returns",privacy:"Privacy"},
+    kg:{terms:"Буйрутма шарттары",delivery:"Жеткирүү",returns:"Кайтаруу",privacy:"Купуялык"},
+    kz:{terms:"Тапсырыс шарттары",delivery:"Жеткізу",returns:"Қайтару",privacy:"Құпиялылық"}
+  };
+  const commerceText=key=>commerceCopy[state.lang]?.[key]??commerceCopy.ru[key]??key;
   const sizeGuideCopy={
     ru:{title:"Размерный гид",size:"Размер",bust:"Грудь",waist:"Талия",hips:"Бёдра",unit:"см",measure:"Измеряйте параметры по телу мягкой сантиметровой лентой, не затягивая её.",fit:"Это ориентировочные мерки тела. Посадка может отличаться в зависимости от модели и ткани. Если ваши мерки между размерами, выбирайте больший для более свободной посадки.",open:"Открыть размерный гид"},
     en:{title:"Size guide",size:"Size",bust:"Bust",waist:"Waist",hips:"Hips",unit:"cm",measure:"Measure around your body with a soft measuring tape, keeping it snug but not tight.",fit:"These are approximate body measurements. Fit may vary by style and fabric. If you fall between sizes, choose the larger size for a more relaxed fit.",open:"Open size guide"},
@@ -169,9 +187,6 @@
   const formatPrice=price=>`${money.format(Number(price)||0)} сом`;
   const delay=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
   const fallbackImage="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=70";
-  const unavailableJacketImage="https://images.unsplash.com/photo-1548624149-f322a9ec7c9f?auto=format&fit=crop&w=900&q=82";
-  const jacketWithUnavailableImage=state.products.find(product=>product.image===unavailableJacketImage);
-  if(jacketWithUnavailableImage){jacketWithUnavailableImage.image=fallbackImage;save(STORAGE.products,state.products);}
   async function mockApi(operation){await delay(350+Math.random()*350);return operation();}
   async function passwordDigest(password,salt){
     const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
@@ -181,15 +196,55 @@
   function createPasswordSalt(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,"0")).join("");}
   function toast(message,type=""){const node=document.createElement("div");node.className=`toast ${type}`.trim();node.textContent=message;$("#toastRegion").append(node);window.setTimeout(()=>node.remove(),3600);}
   function persist(){save(STORAGE.products,state.products);save(STORAGE.cart,state.cart);save(STORAGE.wishlist,state.wishlist);save(STORAGE.orders,state.orders);save(STORAGE.reviews,state.reviews);save(STORAGE.theme,state.theme);save(STORAGE.language,state.lang);if(!backendMode)save(STORAGE.user,state.user);}
+  function applyPaymentConfiguration(){
+    const stripeInput=$('input[name="payment"][value="stripe"]');
+    const cashInput=$('input[name="payment"][value="cash"]');
+    const status=$("#stripePaymentStatus")||$('[data-i18n="stripeDemo"]');
+    const disclaimer=$("#paymentDisclaimer")||$('[data-i18n="paymentDisclaimer"]');
+    if(status)status.id="stripePaymentStatus";
+    if(disclaimer)disclaimer.id="paymentDisclaimer";
+    stripeInput.disabled=!runtime.stripeConfigured;
+    if(!runtime.stripeConfigured&&stripeInput.checked)cashInput.checked=true;
+    if(status)status.textContent=runtime.stripeConfigured
+      ?`Stripe Checkout · ${runtime.stripeCurrency}`
+      :commerceText("paymentUnavailable");
+    if(disclaimer)disclaimer.textContent=commerceText(runtime.stripeConfigured?"paymentDisclaimerReady":"paymentDisclaimerOff");
+  }
+  function initializeInventoryFields(){
+    const sizesField=$('input[name="sizes"]',$("#productForm"));
+    if(!sizesField||$('input[name="stock"]',$("#productForm")))return;
+    sizesField.closest("label").insertAdjacentHTML("afterend",`
+      <label><span data-commerce-i18n="stock">${commerceText("stock")}</span><input name="stock" value="XS: 0, S: 0, M: 0, L: 0" placeholder="${commerceText("stockPlaceholder")}" required></label>
+      <label><span data-commerce-i18n="availability">${commerceText("availability")}</span><select name="availability_status" required>
+        <option value="available" data-commerce-i18n="available">${commerceText("available")}</option>
+        <option value="in_transit" data-commerce-i18n="in_transit">${commerceText("in_transit")}</option>
+        <option value="unavailable" data-commerce-i18n="unavailable">${commerceText("unavailable")}</option>
+      </select></label>`);
+  }
+  function initializeLegalConsent(){
+    const form=$("#checkoutForm");
+    if(form.querySelector(".checkout-consent"))return;
+    const label=document.createElement("label");
+    label.className="checkout-consent";
+    label.innerHTML=`<input type="checkbox" name="policyConsent" required><span><span data-commerce-i18n="agreePolicies">${commerceText("agreePolicies")}</span> ${["terms","delivery","returns","privacy"].map(key=>`<a href="/${key}" data-policy-label="${key}"></a>`).join(" · ")}</span>`;
+    form.insertBefore(label,$('button[type="submit"]',form));
+  }
+  function applyPolicyLabels(){
+    const labels=policyLinkCopy[state.lang]||policyLinkCopy.ru;
+    $$("[data-policy-label]").forEach(node=>node.textContent=labels[node.dataset.policyLabel]||node.dataset.policyLabel);
+  }
   function applyLanguage(){
     document.documentElement.lang=state.lang;$("#languageSelect").value=state.lang;
     $("#sortSelect").value=state.sort;
     $("#loadMoreProducts").textContent=({ru:"Загрузить ещё",en:"Load more",kg:"Дагы жүктөө",kz:"Тағы жүктеу"})[state.lang];
     $$("[data-i18n]").forEach(node=>{const value=t(node.dataset.i18n);if(value.includes("<"))node.innerHTML=value;else node.textContent=value;});
     $$("[data-i18n-placeholder]").forEach(node=>node.placeholder=t(node.dataset.i18nPlaceholder));
-    renderCatalog();renderCustomerReviews();renderCart();renderWishlist();renderUserState();if(state.detailId)renderProductDetail(state.detailId);if(state.user?.role==="admin")renderAdmin();
+    $$("[data-commerce-i18n]").forEach(node=>node.textContent=commerceText(node.dataset.commerceI18n));
+    applyPolicyLabels();
+    applyPaymentConfiguration();renderCatalog();renderCustomerReviews();renderCart();renderWishlist();renderUserState();if(state.detailId)renderProductDetail(state.detailId);if(state.user?.role==="admin")renderAdmin();
   }
-  function renderTheme(){document.body.classList.toggle("light",state.theme==="light");$("#themeIcon").textContent=state.theme==="light"?"☾":"☼";$("#themeToggle").title=state.theme==="light"?"Switch to dark theme":"Switch to light theme";}
+  function renderTheme(){document.body.classList.toggle("light",state.theme==="light");$("#themeIcon").textContent=state.theme==="light"?"☾":"☼";$("#themeToggle").title=state.theme==="light"?"Switch to dark theme":"Switch to light theme";const themeColor=document.querySelector('meta[name="theme-color"]');if(themeColor)themeColor.content=state.theme==="light"?"#f5f2eb":"#11110f";}
+  window.addEventListener("storage",event=>{if(event.key===STORAGE.theme){state.theme=parseTheme(event.newValue);renderTheme();}});
   function setupMotion(){
     const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const revealTargets=$$(".collection .section-heading,.manifesto-copy,.values-section,.reviews-section .section-heading,.faq-section .section-heading,.atelier-intro,.atelier-form,.newsletter>div,.newsletter-form");
@@ -235,15 +290,17 @@
   }
   function renderCatalog(){
     const products=filteredProducts();
-    $("#productGrid").innerHTML=products.map((product,index)=>{
-      const name=safe(productText(product,"name"));
-      const sizes=product.sizes||["XS","S","M","L"];
-      const sizeButtons=sizes.map(size=>{
-        const quantity=state.cart.find(item=>item.id===product.id&&item.size===size)?.quantity||0;
-        return `<button class="card-size-button ${quantity?"in-cart":""}" type="button" data-action="quick-size" data-id="${safe(product.id)}" data-size="${safe(size)}" aria-label="${safe(`${t("addToCart")}: ${productText(product,"name")} · ${size}`)}" ${quantity>=MAX_CART_QUANTITY?"disabled":""}>${safe(size)}${quantity?`<span aria-hidden="true">${quantity}</span>`:""}</button>`;
-      }).join("");
-      return `<article class="product-card" style="animation-delay:${Math.min(index*45,250)}ms" data-product-id="${safe(product.id)}"><div class="product-image-wrap"><img src="${safe(product.image)}" alt="${name}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImage}'">${product.badge?`<span class="product-flag">${safe(t(product.badge))}</span>`:""}<button class="favorite-button ${state.wishlist.includes(product.id)?"active":""}" data-action="favorite" data-id="${safe(product.id)}" aria-label="${safe(t("favoritesOnly"))}" aria-pressed="${state.wishlist.includes(product.id)}">${state.wishlist.includes(product.id)?"♥":"♡"}</button><button class="quick-add" data-action="details" data-id="${safe(product.id)}">${safe(t("quickView"))} <span>↗</span></button></div><div class="product-info"><span class="product-category">${safe(t(product.category))}</span><h3 class="product-name" data-action="details" data-id="${safe(product.id)}">${name}</h3><span class="product-price">${formatPrice(product.price)}</span><div class="card-size-picker"><span>${safe(t("chooseSize"))}</span><div class="card-size-options">${sizeButtons}</div></div><div class="product-meta"><span class="product-rating">★ ${Number(product.rating||0).toFixed(1)} <span style="color:var(--soft)">(${Number(product.reviews||0)})</span></span></div></div></article>`;
-    }).join("");
+    window.VVReact.renderCatalog({
+      products,
+      cart:state.cart,
+      wishlist:state.wishlist,
+      translate:t,
+      productText,
+      formatPrice,
+      fallbackImage,
+      maxCartQuantity:MAX_CART_QUANTITY,
+      inventoryText:commerceText
+    });
     const activeFilters=[];
     if(state.category!=="all")activeFilters.push({key:"category",label:t(state.category)});
     if(state.search.trim())activeFilters.push({key:"search",label:`${t("searchPlaceholder")}: ${state.search.trim()}`});
@@ -266,45 +323,65 @@
     const entries=[...(backendMode?remoteEntries:localEntries)].filter(({review})=>review&&typeof review.text==="string"&&review.text.trim()&&Number.isFinite(Number(review.rating))&&Number(review.rating)>=1&&Number(review.rating)<=5)
       .sort((a,b)=>Date.parse(b.review.date||0)-Date.parse(a.review.date||0)).slice(0,6);
     if(!entries.length){
-      $("#customerReviews").innerHTML=`<div class="reviews-empty"><span aria-hidden="true">✳</span><h3>${safe(t("reviewsEmptyTitle"))}</h3><p>${safe(t("reviewsEmptyText"))}</p><a class="text-link" href="#collection">${safe(t("reviewsExplore"))}<span>↗</span></a></div>`;
+      window.VVReact.renderCustomerReviews({entries:[],products:state.products,locale:"ru-RU",translate:t,productText});
       return;
     }
     const locale={ru:"ru-RU",en:"en-US",kg:"ky-KG",kz:"kk-KZ"}[state.lang]||"ru-RU";
-    $("#customerReviews").innerHTML=entries.map(({productId,review})=>{
-      const product=getProduct(productId);
-      const date=review.date&&Number.isFinite(Date.parse(review.date))?new Intl.DateTimeFormat(locale,{dateStyle:"medium"}).format(new Date(review.date)):"";
-      const rating=Number(review.rating);
-      return `<article class="review-card"><div class="review-card-top"><span class="review-stars" aria-label="${rating} / 5">${"★".repeat(rating)}<span>${"★".repeat(5-rating)}</span></span><time>${safe(date)}</time></div><blockquote>${safe(review.text.trim())}</blockquote><div class="review-author"><span class="review-avatar" aria-hidden="true">${safe((review.name||"V").trim().charAt(0).toUpperCase())}</span><div><strong>${safe(review.name||"V&V")}</strong>${product?`<button class="review-product-link" data-action="details" data-id="${safe(productId)}">${safe(t("reviewFor"))}: ${safe(productText(product,"name"))} ↗</button>`:""}</div></div></article>`;
-    }).join("");
+    window.VVReact.renderCustomerReviews({
+      entries,
+      products:state.products,
+      locale,
+      translate:t,
+      productText
+    });
   }
   function cartCount(){return state.cart.reduce((sum,item)=>sum+item.quantity,0);}
-  function updateCardSizeState(id,size){
-    const button=$$(".card-size-button").find(item=>item.dataset.id===id&&item.dataset.size===size);
-    if(!button)return;
-    const quantity=state.cart.find(item=>item.id===id&&item.size===size)?.quantity||0;
-    button.classList.toggle("in-cart",quantity>0);button.disabled=quantity>=MAX_CART_QUANTITY;button.textContent=size;
-    if(quantity){const badge=document.createElement("span");badge.setAttribute("aria-hidden","true");badge.textContent=quantity;button.append(badge);}
-  }
   function renderCounts(){$("#cartCount").textContent=cartCount();$("#wishlistCount").textContent=state.wishlist.length;$("#drawerCartCount").textContent=`(${cartCount()})`;$("#drawerWishlistCount").textContent=`(${state.wishlist.length})`;}
   function renderCart(){
     const valid=state.cart.filter(item=>{const product=getProduct(item.id);return product&&Number.isInteger(Number(item.quantity))&&Number(item.quantity)>0&&Number(item.quantity)<=20&&(product.sizes||[]).includes(item.size);});
     if(valid.length!==state.cart.length){state.cart=valid;save(STORAGE.cart,state.cart);}
-    $("#cartItems").innerHTML=valid.length?valid.map(item=>{const product=getProduct(item.id);return `<div class="cart-line"><img src="${safe(product.image)}" alt="${safe(productText(product,"name"))}" onerror="this.onerror=null;this.src='${fallbackImage}'"><div><h4>${safe(productText(product,"name"))}</h4><p class="cart-size">${safe(t("chooseSize"))}: ${safe(item.size)}</p><span class="cart-line-price">${formatPrice(product.price)}</span><div class="quantity-controls"><button data-action="quantity" data-id="${safe(item.id)}" data-size="${safe(item.size)}" data-delta="-1" aria-label="Decrease quantity">−</button><span>${item.quantity}</span><button data-action="quantity" data-id="${safe(item.id)}" data-size="${safe(item.size)}" data-delta="1" aria-label="Increase quantity">+</button></div></div><button class="remove-item" data-action="remove-cart" data-id="${safe(item.id)}" data-size="${safe(item.size)}" aria-label="${safe(t("remove"))}">×</button></div>`;}).join(""):`<div class="drawer-empty drawer-empty-action"><p>${safe(t("emptyCart"))}</p><a class="button" href="#collection" data-close><span>${safe(t("continueShopping"))}</span><span>↗</span></a></div>`;
+    window.VVReact.renderCart({items:valid,getProduct,translate:t,productText,formatPrice,fallbackImage,maxCartQuantity:MAX_CART_QUANTITY});
     const subtotal=valid.reduce((sum,item)=>sum+getProduct(item.id).price*item.quantity,0),progress=Math.min(100,subtotal/FREE_SHIPPING_THRESHOLD*100),copy=shippingCopy[state.lang]||shippingCopy.ru;
     $("#cartSubtotal").textContent=formatPrice(subtotal);$("#shippingProgressBar").style.width=`${progress}%`;$("#shippingProgressMessage").textContent=subtotal>=FREE_SHIPPING_THRESHOLD?copy.unlocked:copy.remaining(money.format(FREE_SHIPPING_THRESHOLD-subtotal));$(".shipping-progress").classList.toggle("is-unlocked",subtotal>=FREE_SHIPPING_THRESHOLD);$("#cartFooter").classList.toggle("hidden",!valid.length);renderCounts();
   }
   function renderWishlist(){
     const valid=state.wishlist.filter(id=>getProduct(id));if(valid.length!==state.wishlist.length){state.wishlist=valid;save(STORAGE.wishlist,state.wishlist);}
-    $("#wishlistItems").innerHTML=valid.length?valid.map(id=>{const product=getProduct(id);return `<div class="wishlist-line"><img src="${safe(product.image)}" alt="${safe(productText(product,"name"))}" onerror="this.onerror=null;this.src='${fallbackImage}'"><div><h4>${safe(productText(product,"name"))}</h4><p>${formatPrice(product.price)}</p></div><button class="remove-item" data-action="favorite" data-id="${safe(id)}" aria-label="${safe(t("remove"))}">×</button><button class="button" data-action="details" data-id="${safe(id)}">${safe(t("quickView"))} ↗</button></div>`;}).join(""):`<div class="drawer-empty drawer-empty-action"><p>${safe(t("emptyWishlist"))}</p><a class="button" href="#collection" data-close><span>${safe(t("continueShopping"))}</span><span>↗</span></a></div>`;renderCounts();
+    window.VVReact.renderWishlist({ids:valid,getProduct,translate:t,productText,formatPrice,fallbackImage});renderCounts();
   }
   function openPanel(id){closePanels(false);$("#overlay").classList.add("open");$("#overlay").setAttribute("aria-hidden","false");const panel=document.getElementById(id);if(panel){panel.classList.add("open");panel.setAttribute("aria-hidden","false");}document.body.style.overflow="hidden";}
   function closePanels(hideOverlay=true){$$(".drawer.open").forEach(panel=>{panel.classList.remove("open");panel.setAttribute("aria-hidden","true");});$$(".modal.open").forEach(panel=>{panel.classList.remove("open");panel.setAttribute("aria-hidden","true");});if(hideOverlay){$("#overlay").classList.remove("open");$("#overlay").setAttribute("aria-hidden","true");document.body.style.overflow="";}}
-  function addToCart(id,size){if(!size){toast(t("chooseSize"),"error");return false;}const product=getProduct(id);if(!product||(product.sizes||[]).length&&!product.sizes.includes(size))return false;const line=state.cart.find(item=>item.id===id&&item.size===size);if(line&&line.quantity>=MAX_CART_QUANTITY){toast(cartLimitCopy[state.lang]||cartLimitCopy.ru,"error");return false;}if(line)line.quantity+=1;else state.cart.push({id,size,quantity:1});persist();renderCart();updateCardSizeState(id,size);toast(t("addedToCart"));return true;}
+  function addToCart(id,size){
+    if(!size){toast(t("chooseSize"),"error");return false;}
+    const product=getProduct(id);
+    if(!product||(product.sizes||[]).length&&!product.sizes.includes(size))return false;
+    const line=state.cart.find(item=>item.id===id&&item.size===size);
+    const stock=Number(product.stock?.[size])||0;
+    if(product.availability_status!=="available"||stock<=(line?.quantity||0)){
+      toast(commerceText("outOfStock"),"error");return false;
+    }
+    if(line&&line.quantity>=Math.min(MAX_CART_QUANTITY,stock)){
+      toast(cartLimitCopy[state.lang]||cartLimitCopy.ru,"error");return false;
+    }
+    if(line)line.quantity+=1;else state.cart.push({id,size,quantity:1});
+    persist();renderCatalog();renderCart();toast(t("addedToCart"));return true;
+  }
   function toggleFavorite(id){if(!getProduct(id))return;if(state.wishlist.includes(id)){state.wishlist=state.wishlist.filter(item=>item!==id);toast(t("removedFromWishlist"));}else{state.wishlist.push(id);toast(t("addedToWishlist"));}persist();renderCatalog();renderWishlist();}
   function openProductDetail(id){if(!getProduct(id))return;state.detailId=id;state.selectedSize="";renderProductDetail(id);openPanel("productModal");}
   function renderProductDetail(id){
-    const product=getProduct(id);if(!product)return;const reviews=backendMode?runtime.apiReviews.filter(review=>review.product_id===id).map(review=>({...review,date:review.created_at})):state.reviews[id]||[];
-    $("#productDetail").innerHTML=`<img class="product-detail-image" src="${safe(product.image)}" alt="${safe(productText(product,"name"))}" onerror="this.onerror=null;this.src='${fallbackImage}'"><div class="product-detail-copy"><p class="eyebrow"><span class="eyebrow-line"></span>${safe(t(product.category))}</p><h2>${safe(productText(product,"name"))}</h2><span class="detail-price">${formatPrice(product.price)}</span><p class="detail-description">${safe(productText(product,"description"))}</p><strong style="font-size:9px;color:var(--muted)">${safe(t("chooseSize"))}</strong><div class="detail-sizes">${(product.sizes||["XS","S","M","L"]).map(size=>`<button class="size-button ${state.selectedSize===size?"active":""}" data-action="size" data-size="${safe(size)}" aria-pressed="${state.selectedSize===size}">${safe(size)}</button>`).join("")}</div>${sizeGuideMarkup()}<button class="button button-full detail-add-button" data-action="add-detail" data-id="${safe(id)}" ${state.selectedSize?"":"disabled"}><span>${safe(state.selectedSize?t("addToCart"):t("chooseSize"))}</span><span>↗</span></button><div class="reviews-heading"><h3>${safe(t("reviewTitle"))}</h3><span class="product-rating">★ ${Number(product.rating||0).toFixed(1)}</span></div><div class="review-list">${reviews.length?reviews.map(review=>`<div class="review-item"><strong>${safe(review.name)} · <span class="product-rating">${"★".repeat(review.rating)}</span></strong><p>${safe(review.text)}</p></div>`).join(""):`<div class="review-item">${safe(t("noReviews"))}</div>`}</div><h3 style="font-size:15px;margin:17px 0 8px">${safe(t("writeReview"))}</h3><form class="review-form" id="reviewForm" data-id="${safe(id)}"><label style="display:flex;align-items:center;gap:12px">${safe(t("rating"))}<select name="rating" required><option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option></select></label><textarea name="text" required maxlength="500" placeholder="${safe(t("reviewPlaceholder"))}"></textarea><button class="button" type="submit" ${backendMode&&!runtime.configured?"disabled":""}>${safe(t("submitReview"))} ↗</button></form></div>`;
+    const product=getProduct(id);
+    if(!product)return;
+    const reviews=backendMode
+      ?runtime.apiReviews.filter(review=>review.product_id===id).map(review=>({...review,date:review.created_at}))
+      :state.reviews[id]||[];
+    const availability=product.availability_status||"unavailable";
+    const stock=product.stock||{};
+    const sizes=(product.sizes||["XS","S","M","L"]).map(size=>{
+      const inStock=availability==="available"&&(Number(stock[size])||0)>0;
+      return `<button class="size-button ${state.selectedSize===size?"active":""}" data-action="size" data-size="${safe(size)}" aria-pressed="${state.selectedSize===size}" ${inStock?"":"disabled"}>${safe(size)}</button>`;
+    }).join("");
+    const selectedStock=Number(stock[state.selectedSize])||0;
+    const canAdd=availability==="available"&&state.selectedSize&&selectedStock>0;
+    $("#productDetail").innerHTML=`<img class="product-detail-image" src="${safe(product.image)}" alt="${safe(productText(product,"name"))}" onerror="this.onerror=null;this.src='${fallbackImage}'"><div class="product-detail-copy"><p class="eyebrow"><span class="eyebrow-line"></span>${safe(t(product.category))}</p><h2>${safe(productText(product,"name"))}</h2><span class="detail-price">${formatPrice(product.price)}</span><span class="product-availability product-availability-${safe(availability)}">${safe(commerceText(availability))}</span><p class="detail-description">${safe(productText(product,"description"))}</p><strong style="font-size:9px;color:var(--muted)">${safe(t("chooseSize"))}</strong><div class="detail-sizes">${sizes}</div>${sizeGuideMarkup()}<button class="button button-full detail-add-button" data-action="add-detail" data-id="${safe(id)}" ${canAdd?"":"disabled"}><span>${safe(canAdd?t("addToCart"):t("chooseSize"))}</span><span>↗</span></button><div class="reviews-heading"><h3>${safe(t("reviewTitle"))}</h3><span class="product-rating">★ ${Number(product.rating||0).toFixed(1)}</span></div><div class="review-list">${reviews.length?reviews.map(review=>`<div class="review-item"><strong>${safe(review.name)} · <span class="product-rating">${"★".repeat(review.rating)}</span></strong><p>${safe(review.text)}</p></div>`).join(""):`<div class="review-item">${safe(t("noReviews"))}</div>`}</div><h3 style="font-size:15px;margin:17px 0 8px">${safe(t("writeReview"))}</h3><form class="review-form" id="reviewForm" data-id="${safe(id)}"><label style="display:flex;align-items:center;gap:12px">${safe(t("rating"))}<select name="rating" required><option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option></select></label><textarea name="text" required maxlength="500" placeholder="${safe(t("reviewPlaceholder"))}"></textarea><button class="button" type="submit" ${backendMode&&!runtime.configured?"disabled":""}>${safe(t("submitReview"))} ↗</button></form></div>`;
   }
   function checkoutShipping(){
     if($('select[name="delivery"]',$("#checkoutForm")).value==="pickup")return 0;
@@ -327,12 +404,15 @@
     list.innerHTML=orders.map(order=>{
       const rawDate=order.created_at||order.date;
       const date=rawDate&&Number.isFinite(Date.parse(rawDate))?new Intl.DateTimeFormat(dateLocale,{dateStyle:"medium"}).format(new Date(rawDate)):"—";
-      const status=["new","processing","completed","cancelled"].includes(order.status)?order.status:"new";
+      const status=["new","processing","in_transit","delivered","completed","cancelled"].includes(order.status)?order.status:"new";
+      const paymentStatus=["pending","paid","failed","refunded"].includes(order.payment_status)?order.payment_status:"pending";
       const items=Array.isArray(order.items)?order.items.map(item=>{
         const name=typeof item.name==="object"?(item.name[state.lang]||item.name.ru||item.id):item.name||item.id;
-        return `<li>${safe(name||"—")} · ${safe(item.size||"—")} × ${Number(item.quantity)||1}</li>`;
+        const product=getProduct(item.id),availability=product?.availability_status;
+        const availabilityLabel=availability?` <span class="account-item-availability product-availability-${safe(availability)}">${safe(commerceText(availability))}</span>`:"";
+        return `<li>${safe(name||"—")} · ${safe(item.size||"—")} × ${Number(item.quantity)||1}${availabilityLabel}</li>`;
       }).join(""):"";
-      return `<article class="account-order-card"><div class="account-order-heading"><strong>${safe(t("order"))} ${safe(order.order_number||order.id||"—")}</strong><span>${safe(date)}</span></div><ul>${items||`<li>—</li>`}</ul><div class="account-order-footer"><span>${safe(t("status"))}: <b data-status="${safe(status)}">${safe(t(status))}</b></span><strong>${safe(formatPrice(order.total))}</strong></div></article>`;
+      return `<article class="account-order-card"><div class="account-order-heading"><strong>${safe(t("order"))} ${safe(order.order_number||order.id||"—")}</strong><span>${safe(date)}</span></div><ul>${items||`<li>—</li>`}</ul><div class="account-order-footer"><span>${safe(t("status"))}: <b data-status="${safe(status)}">${safe(commerceText(status))}</b></span><span>${safe(commerceText("emailPayment"))}: <b>${safe(commerceText(paymentStatus))}</b></span><strong>${safe(formatPrice(order.total))}</strong></div></article>`;
     }).join("");
   }
   async function loadAccountOrders(){
@@ -391,13 +471,19 @@
   function openAuth(admin=false){if(!state.user){$("#authForm").reset();setAuthMode("login");}renderUserState();$("#authHelp").textContent=backendMode?"Войдите или создайте аккаунт через защищённую базу пользователей.":t("authDemoNote");$("#oauthActions").classList.toggle("hidden",!backendMode||!runtime.oauthProviders.length);if(admin&&!backendMode)$('input[name="email"]',$("#authForm")).value="admin@velvet.com";openPanel("authModal");}
   function renderAdmin(){
     $("#adminStats").innerHTML=`<div class="stat-card"><span>${safe(t("productsMetric"))}</span><strong>${state.products.length}</strong></div><div class="stat-card"><span>${safe(t("salesMetric"))}</span><strong>${state.orders.length}</strong></div><div class="stat-card"><span>${safe(t("viewOrders"))}</span><strong>${formatPrice(state.orders.reduce((sum,order)=>sum+(Number(order.total)||0),0))}</strong></div>`;
-    $("#adminProductList").innerHTML=state.products.map(product=>`<div class="admin-product-row"><img src="${safe(product.image)}" alt="" onerror="this.onerror=null;this.src='${fallbackImage}'"><span>${safe(productText(product,"name"))}<small>${formatPrice(product.price)} · ${safe(t(product.category))} · ${safe((product.sizes||[]).join(", "))}</small></span><button class="admin-edit-button" data-action="edit-product" data-id="${safe(product.id)}">${safe(adminText("edit"))}</button><button data-action="delete-product" data-id="${safe(product.id)}" aria-label="${safe(adminText("delete"))}">×</button></div>`).join("")||`<p class="admin-empty">${safe(t("emptyCatalog"))}</p>`;
+    $("#adminProductList").innerHTML=state.products.map(product=>{
+      const stock=(product.sizes||[]).map(size=>`${size}: ${Number(product.stock?.[size])||0}`).join(", ");
+      const availability=product.availability_status||"unavailable";
+      return `<div class="admin-product-row"><img src="${safe(product.image)}" alt="" onerror="this.onerror=null;this.src='${fallbackImage}'"><span>${safe(productText(product,"name"))}<small>${formatPrice(product.price)} · ${safe(t(product.category))} · ${safe((product.sizes||[]).join(", "))} · ${safe(commerceText(availability))} · ${safe(commerceText("stock"))}: ${safe(stock)}</small></span><button class="admin-edit-button" data-action="edit-product" data-id="${safe(product.id)}">${safe(adminText("edit"))}</button><button data-action="delete-product" data-id="${safe(product.id)}" aria-label="${safe(adminText("delete"))}">×</button></div>`;
+    }).join("")||`<p class="admin-empty">${safe(t("emptyCatalog"))}</p>`;
     const dateLocale={ru:"ru-RU",en:"en-US",kg:"ky-KG",kz:"kk-KZ"}[state.lang]||"ru-RU";
     $("#adminOrderList").innerHTML=state.orders.length?state.orders.slice().reverse().map(order=>{
       const date=order.date&&Number.isFinite(Date.parse(order.date))?new Intl.DateTimeFormat(dateLocale,{dateStyle:"medium",timeStyle:"short"}).format(new Date(order.date)):"";
       const items=Array.isArray(order.items)?order.items.map(item=>`${safe(item.name||productText(getProduct(item.id)||{name:{ru:""}}, "name"))} · ${safe(item.size)} × ${Number(item.quantity)||1}`).join("<br>"):"";
-      const orderStatus=["new","processing","completed","cancelled"].includes(order.status)?order.status:"new";
-      return `<article class="admin-order-card"><div class="admin-order-heading"><strong>${safe(adminText("order"))} ${safe(order.displayId||order.id)}</strong><span>${safe(date)}</span></div><p>${safe(adminText("customer"))}: ${safe(order.customer)} · ${safe(order.email)}</p>${order.phone?`<p>${safe(adminText("phone"))}: ${safe(order.phone)}</p>`:""}${order.address?`<p>${safe(adminText("address"))}: ${safe(order.address)}</p>`:""}<p>${safe(adminText("delivery"))}: ${safe(order.delivery==="pickup"?t("pickup"):t("courier"))}</p><p>${safe(adminText("payment"))}: ${safe(paymentLabel(order.payment))}</p><p>${safe(adminText("orderItems"))}:<br>${items||"—"}</p><div class="admin-order-footer"><strong class="admin-order-total">${formatPrice(order.total)}</strong><label>${safe(adminText("status"))}<select data-order-status data-order-id="${safe(order.id)}"><option value="new" ${orderStatus==="new"?"selected":""}>${safe(adminText("newStatus"))}</option><option value="processing" ${orderStatus==="processing"?"selected":""}>${safe(adminText("processingStatus"))}</option><option value="completed" ${orderStatus==="completed"?"selected":""}>${safe(adminText("completedStatus"))}</option><option value="cancelled" ${orderStatus==="cancelled"?"selected":""}>${safe(adminText("cancelledStatus"))}</option></select></label></div></article>`;
+      const orderStatus=["new","processing","in_transit","delivered","completed","cancelled"].includes(order.status)?order.status:"new";
+      const orderStatuses=["new","processing","in_transit","delivered","completed","cancelled"];
+      const statusOptions=orderStatuses.map(value=>`<option value="${value}" ${orderStatus===value?"selected":""}>${safe(commerceText(value))}</option>`).join("");
+      return `<article class="admin-order-card"><div class="admin-order-heading"><strong>${safe(adminText("order"))} ${safe(order.displayId||order.id)}</strong><span>${safe(date)}</span></div><p>${safe(adminText("customer"))}: ${safe(order.customer)} · ${safe(order.email)}</p>${order.phone?`<p>${safe(adminText("phone"))}: ${safe(order.phone)}</p>`:""}${order.address?`<p>${safe(adminText("address"))}: ${safe(order.address)}</p>`:""}<p>${safe(adminText("delivery"))}: ${safe(order.delivery==="pickup"?t("pickup"):t("courier"))}</p><p>${safe(adminText("payment"))}: ${safe(paymentLabel(order.payment))} · ${safe(commerceText(order.payment_status||"pending"))}</p><p>${safe(adminText("orderItems"))}:<br>${items||"—"}</p><div class="admin-order-footer"><strong class="admin-order-total">${formatPrice(order.total)}</strong><label>${safe(adminText("status"))}<select data-order-status data-order-id="${safe(order.id)}">${statusOptions}</select></label></div></article>`;
     }).join(""):`<p class="admin-empty">${safe(adminText("noOrders"))}</p>`;
     $("#adminOrdersTitle").textContent=`${adminText("orders")} · ${state.orders.length}`;
     const visits=read(STORAGE.visits,[]);
@@ -436,7 +522,7 @@
     state.products=allProducts;renderCatalog();
     state.orders=orders.map(order=>({
       id:order.id,displayId:order.order_number||order.id,date:order.created_at,customer:order.customer,email:order.email,phone:order.phone,
-      address:order.address,delivery:order.delivery,payment:order.payment,total:order.total,status:order.status==="complete"?"completed":order.status,
+      address:order.address,delivery:order.delivery,payment:order.payment,payment_status:order.payment_status,total:order.total,status:order.status==="complete"?"completed":order.status,
       items:Array.isArray(order.items)?order.items.map(item=>({...item,name:typeof item.name==="object"?(item.name[state.lang]||item.name.ru||""):item.name})):[],
     }));
     save(STORAGE.orders,state.orders);
@@ -457,7 +543,10 @@
     $('input[name="price"]',form).value=product.price;
     $('select[name="category"]',form).value=product.category;
     $('input[name="image"]',form).value=product.image;
-    $('input[name="sizes"]',form).value=(product.sizes||[]).join(", ");
+    const sizes=product.sizes||[];
+    $('input[name="sizes"]',form).value=sizes.join(", ");
+    $('input[name="stock"]',form).value=sizes.map(size=>`${size}: ${Number(product.stock?.[size])||0}`).join(", ");
+    $('select[name="availability_status"]',form).value=product.availability_status||"unavailable";
     $('select[name="badge"]',form).value=product.badge||"";
     renderAdmin();
     $('input[name="name"]',form).focus();
@@ -466,6 +555,8 @@
     state.adminEditingProductId=null;
     $("#productForm").reset();
     $('input[name="sizes"]',$("#productForm")).value="XS, S, M, L";
+    $('input[name="stock"]',$("#productForm")).value="XS: 0, S: 0, M: 0, L: 0";
+    $('select[name="availability_status"]',$("#productForm")).value="unavailable";
     renderAdmin();
   }
   function showAdmin(){if(state.user?.role!=="admin"){toast(t("adminAccess"),"error");return;}renderAdmin();openPanel("adminModal");loadAdminData().catch(error=>toast(`Не удалось загрузить данные панели: ${error.message}`,"error"));}
@@ -498,10 +589,16 @@
         if(filter==="sort"){state.sort="newest";$("#sortSelect").value=state.sort;}
         refreshCatalog();
       }
-      if(action==="size"){state.selectedSize=target.dataset.size;$$(".size-button",$("#productDetail")).forEach(button=>{const selected=button.dataset.size===state.selectedSize;button.classList.toggle("active",selected);button.setAttribute("aria-pressed",String(selected));});const addButton=$(".detail-add-button",$("#productDetail"));addButton.disabled=false;$("span:first-child",addButton).textContent=t("addToCart");}
+      if(action==="size"){
+        const product=getProduct(state.detailId),size=target.dataset.size;
+        if(!product||product.availability_status!=="available"||(Number(product.stock?.[size])||0)<=0)return;
+        state.selectedSize=size;
+        $$(".size-button",$("#productDetail")).forEach(button=>{const selected=button.dataset.size===state.selectedSize;button.classList.toggle("active",selected);button.setAttribute("aria-pressed",String(selected));});
+        const addButton=$(".detail-add-button",$("#productDetail"));addButton.disabled=false;$("span:first-child",addButton).textContent=t("addToCart");
+      }
       if(action==="add-detail")addToCart(id,state.selectedSize);
-      if(action==="quantity"){const line=state.cart.find(item=>item.id===id&&item.size===target.dataset.size);if(line){if(Number(target.dataset.delta)>0&&line.quantity>=MAX_CART_QUANTITY){toast(cartLimitCopy[state.lang]||cartLimitCopy.ru,"error");return;}line.quantity+=Number(target.dataset.delta);if(line.quantity<=0)state.cart=state.cart.filter(item=>item!==line);persist();renderCart();updateCardSizeState(id,target.dataset.size);}}
-      if(action==="remove-cart"){state.cart=state.cart.filter(item=>!(item.id===id&&item.size===target.dataset.size));persist();renderCart();updateCardSizeState(id,target.dataset.size);toast(t("removedFromCart"));}
+      if(action==="quantity"){const line=state.cart.find(item=>item.id===id&&item.size===target.dataset.size);if(line){const product=getProduct(id),stock=Number(product?.stock?.[line.size])||0;if(Number(target.dataset.delta)>0&&(line.quantity>=MAX_CART_QUANTITY||line.quantity>=stock)){toast(line.quantity>=MAX_CART_QUANTITY?(cartLimitCopy[state.lang]||cartLimitCopy.ru):commerceText("outOfStock"),"error");return;}line.quantity+=Number(target.dataset.delta);if(line.quantity<=0)state.cart=state.cart.filter(item=>item!==line);persist();renderCatalog();renderCart();}}
+      if(action==="remove-cart"){state.cart=state.cart.filter(item=>!(item.id===id&&item.size===target.dataset.size));persist();renderCatalog();renderCart();toast(t("removedFromCart"));}
       if(action==="edit-product")startProductEdit(id);
       if(action==="delete-product"&&state.user?.role==="admin")deleteProduct(id).catch(error=>toast(`Не удалось удалить товар: ${error.message}`,"error"));
     }
@@ -537,17 +634,21 @@
     const select=event.target.closest("[data-order-status]");
     if(!select)return;
     if(state.user?.role!=="admin"){toast(t("adminAccess"),"error");return;}
-    if(!["new","processing","completed","cancelled"].includes(select.value)){renderAdmin();return;}
+    if(!["new","processing","in_transit","delivered","completed","cancelled"].includes(select.value)){renderAdmin();return;}
     const order=state.orders.find(item=>item.id===select.dataset.orderId);
     if(!order){renderAdmin();return;}
     const previousStatus=order.status;
     order.status=select.value;
     try{
+      let emailNotification;
       if(backendMode){
         if(!runtime.configured)throw new Error("Сервер базы данных не настроен.");
-        await apiRequest(`admin/orders/${encodeURIComponent(order.id)}`,{method:"PATCH",body:{status:select.value}});
+        const response=await apiRequest(`admin/orders/${encodeURIComponent(order.id)}`,{method:"PATCH",body:{status:select.value}});
+        emailNotification=response.emailNotification;
       }else save(STORAGE.orders,state.orders);
       toast(adminText("orderUpdated"));
+      if(emailNotification&&!emailNotification.configured)toast(commerceText("emailNotConfigured"),"error");
+      else if(emailNotification&&!emailNotification.sent)toast(commerceText("emailFailed"),"error");
     }catch(error){order.status=previousStatus;renderAdmin();toast(`Не удалось обновить заказ: ${error.message}`,"error");}
   });
   $("#categoryTabs").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button){state.category=button.dataset.category;refreshCatalog();}});
@@ -566,7 +667,7 @@
   });
   $("#searchInput").addEventListener("keydown",event=>{if(event.key==="Escape"&&event.currentTarget.value){clearCatalogSearch();}});
   let languageEffectTimer;
-  $("#languageSelect").addEventListener("change",event=>{if(translations[event.target.value]){state.lang=event.target.value;persist();document.body.classList.remove("language-changing");void document.body.offsetWidth;document.body.classList.add("language-changing");applyLanguage();window.clearTimeout(languageEffectTimer);languageEffectTimer=window.setTimeout(()=>document.body.classList.remove("language-changing"),500);}});
+  $("#languageSelect").addEventListener("change",event=>{if(translations[event.target.value]){state.lang=event.target.value;persist();window.dispatchEvent(new CustomEvent("vv:language-change",{detail:{language:state.lang}}));document.body.classList.remove("language-changing");void document.body.offsetWidth;document.body.classList.add("language-changing");applyLanguage();window.clearTimeout(languageEffectTimer);languageEffectTimer=window.setTimeout(()=>document.body.classList.remove("language-changing"),500);}});
   $$(".main-nav a").forEach(link=>link.addEventListener("click",()=>{$("#mainNav").classList.remove("open");$("#menuToggle").setAttribute("aria-expanded","false");}));
   $$(".auth-tab").forEach(button=>button.addEventListener("click",()=>setAuthMode(button.dataset.authMode)));
 
@@ -610,9 +711,9 @@
         if(!runtime.configured)throw new Error("Сервер авторизации не настроен.");
         const name=String(data.get("name")||"").trim();
         const result=await apiRequest(mode==="register"?"auth/signup":"auth/login",{method:"POST",body:mode==="register"?{name,email,password}:{email,password}});
-        setSession(result);toast(mode==="register"?t("registerSuccess"):result.user.role==="admin"?t("adminAccess"):t("loginSuccess"));
+        setSession(result);toast(mode==="register"?t("registerSuccess"):t("loginSuccess"));
         persist();renderUserState();form.reset();
-        if(state.user.role==="admin"){closePanels();showAdmin();}else openPanel("authModal");
+        openPanel("authModal");
       }else{
       await mockApi(()=>true);const users=read("vv-users-v1",[]);
       if(mode==="register"){
@@ -626,10 +727,10 @@
         const validUser=found?.salt&&found?.passwordDigest&&await passwordDigest(password,found.salt)===found.passwordDigest;
         if(!admin&&!validUser){toast("Email or password is incorrect.","error");return;}
         const user=found||{email,name:"VELVET & VOID Admin"},role=admin?"admin":"user";
-        state.user={name:user.name||user.email,email,role,token:btoa(unescape(encodeURIComponent(JSON.stringify({sub:email,role,iat:Date.now()}))))};toast(admin?t("adminAccess"):t("loginSuccess"));
+        state.user={name:user.name||user.email,email,role,token:btoa(unescape(encodeURIComponent(JSON.stringify({sub:email,role,iat:Date.now()}))))};toast(t("loginSuccess"));
       }
       persist();renderUserState();form.reset();
-      if(state.user.role==="admin"){closePanels();showAdmin();}else openPanel("authModal");
+      openPanel("authModal");
       }
     }catch(error){console.error("Authentication failed",error);toast(`Не удалось войти: ${error.message}`,"error");}
     finally{button.disabled=false;}
@@ -638,25 +739,46 @@
   $("#checkoutForm").addEventListener("submit",async event=>{
     event.preventDefault();const form=event.currentTarget;if(!form.reportValidity())return;
     if(!state.cart.length){toast(t("emptyCart"),"error");closePanels();return;}
-    const data=new FormData(form),items=state.cart.filter(item=>getProduct(item.id)).map(item=>({...item,name:productText(getProduct(item.id),"name"),price:getProduct(item.id).price}));
+    const data=new FormData(form),payment=String(data.get("payment"));
+    if(payment==="stripe"&&!runtime.stripeConfigured){toast(commerceText("paymentUnavailable"),"error");return;}
+    const items=state.cart.filter(item=>getProduct(item.id)).map(item=>({...item,name:productText(getProduct(item.id),"name"),price:getProduct(item.id).price}));
     const subtotal=items.reduce((sum,item)=>sum+item.price*item.quantity,0),shipping=checkoutShipping();
-    let order={id:`VV-${Date.now().toString(36).toUpperCase()}`,items,subtotal,shipping,total:subtotal+shipping,payment:data.get("payment"),delivery:data.get("delivery"),customer:String(data.get("name")),email:String(data.get("email")),accountEmail:state.user?.email||"",phone:String(data.get("phone")),address:String(data.get("address")),date:new Date().toISOString(),status:"new"};
+    let order={id:`VV-${Date.now().toString(36).toUpperCase()}`,items,subtotal,shipping,total:subtotal+shipping,payment,delivery:data.get("delivery"),customer:String(data.get("name")),email:String(data.get("email")),accountEmail:state.user?.email||"",phone:String(data.get("phone")),address:String(data.get("address")),date:new Date().toISOString(),status:"new"};
     const button=$('button[type="submit"]',form);button.disabled=true;
     try{
       if(backendMode){
         if(!runtime.configured)throw new Error("Сервер базы данных не настроен.");
         const response=await apiRequest("orders",{method:"POST",body:{customer:order.customer,email:order.email,phone:order.phone,address:order.address,delivery:order.delivery,payment:order.payment,items:state.cart.map(item=>({id:item.id,size:item.size,quantity:item.quantity}))}});
-        order={...order,id:response.order.order_number||response.order.id,total:Number(response.order.total)||order.total};
-        order.subtotal=order.total-shipping;
+        if(response.checkoutUrl){
+          window.location.assign(response.checkoutUrl);
+          return;
+        }
+        order={...order,...response.order,id:response.order.order_number||response.order.id};
+        order.subtotal=Number(response.order.subtotal)||0;
+        order.shipping=Number(response.order.shipping)||0;
+        order.total=Number(response.order.total)||0;
         if(response.order.notification?.configured&&!response.order.notification.sent)toast("Заказ сохранён, но уведомление Telegram не отправлено.","error");
+        const email=response.order.emailNotification;
+        if(email&&!email.configured)toast(commerceText("emailNotConfigured"),"error");
+        else if(email&&!email.sent)toast(commerceText("emailFailed"),"error");
       }else await mockApi(()=>{state.orders.push(order);save(STORAGE.orders,state.orders);});
       $("#receiptMessage").textContent=t("orderThanks");
-      $("#receiptDetails").innerHTML=`<div>${safe(t("orderId"))}: <strong>${safe(order.id)}</strong></div><div>${safe(t("yourName"))}: <strong>${safe(order.customer)}</strong></div><div>${safe(t("payment"))}: <strong>${safe(paymentLabel(order.payment))}</strong></div><div>${safe(t("subtotal"))}: <strong>${safe(formatPrice(order.subtotal))}</strong></div><div>${safe(t("shipping"))}: <strong>${safe(formatPrice(shipping))}</strong></div><div>${safe(t("total"))}: <strong>${safe(formatPrice(order.total))}</strong></div>`;
+      $("#receiptDetails").innerHTML=`<div>${safe(t("orderId"))}: <strong>${safe(order.id)}</strong></div><div>${safe(t("yourName"))}: <strong>${safe(order.customer)}</strong></div><div>${safe(t("payment"))}: <strong>${safe(paymentLabel(order.payment))}</strong></div><div>${safe(t("subtotal"))}: <strong>${safe(formatPrice(order.subtotal))}</strong></div><div>${safe(t("shipping"))}: <strong>${safe(formatPrice(order.shipping))}</strong></div><div>${safe(t("total"))}: <strong>${safe(formatPrice(order.total))}</strong></div>`;
       state.cart=[];persist();renderCart();closePanels(false);openPanel("receiptModal");form.reset();if(backendMode&&state.user?.role==="admin")loadAdminData().catch(error=>toast(error.message,"error"));else renderAdmin();
     }catch(error){console.error("Checkout failed",error);toast(`Не удалось оформить заказ: ${error.message}`,"error");}
     finally{button.disabled=false;}
   });
-  function paymentLabel(value){return value==="stripe"?"Stripe (demo)":value==="mbank"?"MBANK / O!Деньги":"Cash / terminal";}
+  function paymentLabel(value){return value==="stripe"?"Stripe Checkout":value==="mbank"?"MBANK / O!Деньги":"Cash / terminal";}
+  function handleStripeReturn(){
+    const url=new URL(window.location.href),result=url.searchParams.get("checkout");
+    if(!result)return;
+    if(result==="success"){
+      state.cart=[];persist();renderCart();toast(commerceText("paymentSuccess"));
+      if(state.user)loadAccountOrders().catch(error=>toast(error.message,"error"));
+    }else if(result==="cancelled")toast(commerceText("paymentCancelled"));
+    url.searchParams.delete("checkout");url.searchParams.delete("session_id");
+    window.history.replaceState(null,"",`${url.pathname}${url.search}${url.hash}`);
+  }
   async function uploadProductImage(file){
     if(!runtime.configured||!runtime.cloudinaryCloudName||!runtime.cloudinaryUploadPreset)throw new Error("Загрузка изображений не настроена.");
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024)throw new Error("Выберите JPG, PNG или WebP размером до 8 МБ.");
@@ -679,12 +801,22 @@
     const data=new FormData(form),image=String(data.get("image")).trim();let parsed;
     try{parsed=new URL(image);}catch{toast(t("invalidImage"),"error");return;}
     if(parsed.protocol!=="https:"){toast(t("invalidImage"),"error");return;}
-    const name=String(data.get("name")).trim(),description=String(data.get("description")).trim(),price=Number(data.get("price")),category=String(data.get("category")),badge=String(data.get("badge")),sizes=[...new Set(String(data.get("sizes")).split(",").map(size=>size.trim().toUpperCase()).filter(Boolean))];
+    const name=String(data.get("name")).trim(),description=String(data.get("description")).trim(),price=Number(data.get("price")),category=String(data.get("category")),badge=String(data.get("badge")),sizes=[...new Set(String(data.get("sizes")).split(",").map(size=>size.trim().toUpperCase()).filter(Boolean))],availability_status=String(data.get("availability_status"));
     if(!name||!description||!Number.isInteger(price)||price<=0||!sizes.length||sizes.some(size=>!["XS","S","M","L"].includes(size))){toast(t("fillRequired"),"error");return;}
     if(!["outerwear","suits","knitwear"].includes(category)){toast(adminText("invalidCategory"),"error");return;}
     if(!["","new","sale"].includes(badge)){toast(t("fillRequired"),"error");return;}
+    if(!["available","in_transit","unavailable"].includes(availability_status)){toast(t("fillRequired"),"error");return;}
+    const stock={};
+    for(const entry of String(data.get("stock")).split(",")){
+      const match=entry.trim().match(/^([A-Z]{1,2})\s*:\s*(\d{1,6})$/i);
+      if(!match){toast(`${commerceText("stock")}: XS: 0, S: 0, M: 0, L: 0`,"error");return;}
+      const size=match[1].toUpperCase(),quantity=Number(match[2]);
+      if(!sizes.includes(size)||Object.prototype.hasOwnProperty.call(stock,size)||quantity>100000){toast(t("fillRequired"),"error");return;}
+      stock[size]=quantity;
+    }
+    if(sizes.some(size=>!Object.prototype.hasOwnProperty.call(stock,size))){toast(t("fillRequired"),"error");return;}
     const editingProduct=getProduct(state.adminEditingProductId);
-    const product=editingProduct?{...editingProduct,category,name:{...(typeof editingProduct.name==="object"?editingProduct.name:{}),[state.lang]:name},description:{...(typeof editingProduct.description==="object"?editingProduct.description:{}),[state.lang]:description},price,image:parsed.href,sizes,badge}:{id:`custom-${Date.now()}`,category,name:{ru:name,en:name,kg:name,kz:name},description:{ru:description,en:description,kg:description,kz:description},price,image:parsed.href,sizes,badge:badge||"new",rating:0,reviews:0};
+    const product=editingProduct?{...editingProduct,category,name:{...(typeof editingProduct.name==="object"?editingProduct.name:{}),[state.lang]:name},description:{...(typeof editingProduct.description==="object"?editingProduct.description:{}),[state.lang]:description},price,image:parsed.href,sizes,stock,availability_status,badge}:{id:`custom-${Date.now()}`,category,name:{ru:name,en:name,kg:name,kz:name},description:{ru:description,en:description,kg:description,kz:description},price,image:parsed.href,sizes,stock,availability_status,badge:badge||"new",rating:0,reviews:0};
     const button=$('button[type="submit"]',form);button.disabled=true;
     try{
       if(backendMode){
@@ -739,7 +871,7 @@
   const visitDate=$('input[name="date"]',$("#visitForm"));if(visitDate)visitDate.min=new Date().toISOString().slice(0,10);
   window.addEventListener("error",event=>{setAppStatus(`Ошибка интерфейса: ${event.message||"Неизвестная ошибка"}`,"error");});
   window.addEventListener("unhandledrejection",event=>{const message=event.reason instanceof Error?event.reason.message:"Неизвестная ошибка";setAppStatus(`Не удалось выполнить действие: ${message}`,"error");});
-  setupMotion();renderTheme();applyLanguage();renderCart();renderWishlist();renderUserState();
+  initializeInventoryFields();initializeLegalConsent();setupMotion();renderTheme();applyLanguage();renderCart();renderWishlist();renderUserState();handleStripeReturn();
   if(!backendMode&&(window.location.pathname.replace(/\/+$/,"")==="/admin"||new URLSearchParams(window.location.search).has("admin"))){
     if(state.user?.role==="admin")showAdmin();
     else openAuth(true);

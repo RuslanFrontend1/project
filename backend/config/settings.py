@@ -113,6 +113,26 @@ CSRF_TRUSTED_ORIGINS = FRONTEND_ORIGINS
 CORS_URLS_REGEX = r"^/api/.*$"
 CORS_ALLOW_ALL_ORIGINS = False
 
+STRIPE_ENABLED = os.getenv("STRIPE_ENABLED", "false").lower() in {"1", "true", "yes"}
+STRIPE_LIVE_PAYMENTS_ENABLED = (
+    os.getenv("STRIPE_LIVE_PAYMENTS_ENABLED", "false").lower() in {"1", "true", "yes"}
+)
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "").strip()
+STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "").strip()
+STRIPE_CURRENCY = os.getenv("STRIPE_CURRENCY", "KGS").strip().lower()
+FRONTEND_BASE_URL = os.getenv(
+    "FRONTEND_BASE_URL",
+    FRONTEND_ORIGINS[0] if FRONTEND_ORIGINS else "https://project-jz5q.netlify.app",
+).rstrip("/")
+STRIPE_SUCCESS_URL = os.getenv(
+    "STRIPE_SUCCESS_URL",
+    f"{FRONTEND_BASE_URL}/collection?checkout=success&session_id={{CHECKOUT_SESSION_ID}}",
+).strip()
+STRIPE_CANCEL_URL = os.getenv(
+    "STRIPE_CANCEL_URL",
+    f"{FRONTEND_BASE_URL}/collection?checkout=cancelled",
+).strip()
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
@@ -152,10 +172,15 @@ EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() in {"1", "true", "yes
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
 EMAIL_HOST_PASSWORD = "".join(os.getenv("EMAIL_HOST_PASSWORD", "").split())
 EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "10"))
-DEFAULT_FROM_EMAIL = EMAIL_HOST_USER or "noreply@velvet-void.com"
+DEFAULT_FROM_EMAIL = (
+    os.getenv("DEFAULT_FROM_EMAIL", "").strip()
+    or EMAIL_HOST_USER
+    or "noreply@velvet-void.com"
+)
 GMAIL_API_CLIENT_ID = os.getenv("GMAIL_API_CLIENT_ID", "").strip()
 GMAIL_API_CLIENT_SECRET = os.getenv("GMAIL_API_CLIENT_SECRET", "").strip()
 GMAIL_API_REFRESH_TOKEN = os.getenv("GMAIL_API_REFRESH_TOKEN", "").strip()
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
 BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
 if not (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD):
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

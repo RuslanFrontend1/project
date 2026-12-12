@@ -9,30 +9,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="components/components.css">
-  <script src="config.js"></script>
-  <script src="app.js" defer></script>
+  <script src="/config.js"></script>
   <script type="module" src="components/index.js" defer></script>
+  <script type="module" src="/src/main.jsx"></script>
 </head>
 <body>
   <div class="announcement"><span data-i18n="announcement">Новая коллекция · Осень / Зима 2025</span><span class="announcement-dot">✦</span><span data-i18n="announcementRight">Бесплатная доставка от 20 000 сом</span></div>
   <header class="site-header">
     <button class="icon-button mobile-menu-button" id="menuToggle" aria-label="Открыть меню" aria-expanded="false"><span></span><span></span></button>
-    <a class="wordmark" href="#" aria-label="VELVET & VOID — главная">VELVET <i>&</i> VOID<span class="wordmark-sub">BISHKEK · EST. 2025</span></a>
+    <a class="wordmark" href="/" aria-label="VELVET & VOID — главная"><span class="wordmark-main">VELVET <i>&</i> VOID</span><span class="wordmark-sub">BISHKEK · EST. 2025</span></a>
     <nav class="main-nav" id="mainNav" aria-label="Основная навигация">
-      <a href="#collection" data-i18n="navCollection">Коллекция</a>
-      <a href="#story" data-i18n="navStory">Философия</a>
-      <a href="#reviews" data-i18n="navReviews">Отзывы</a>
-      <a href="#faq" data-i18n="navFaq">Вопросы</a>
-      <a href="#atelier" data-i18n="navAtelier">Ателье</a>
+      <a href="/collection" data-i18n="navCollection">Коллекция</a>
+      <a href="/story" data-i18n="navStory">Философия</a>
+      <a href="/reviews" data-i18n="navReviews">Отзывы</a>
+      <a href="/faq" data-i18n="navFaq">Вопросы</a>
+      <a href="/atelier" data-i18n="navAtelier">Ателье</a>
     </nav>
     <div class="header-actions">
       <label class="language-picker"><span class="sr-only" data-i18n="language">Язык</span><select id="languageSelect" aria-label="Язык"><option value="ru">RU</option><option value="kg">KG</option><option value="en">EN</option><option value="kz">KZ</option></select></label>
       <button class="icon-button theme-toggle" id="themeToggle" aria-label="Переключить тему" title="Переключить тему"><span id="themeIcon">☼</span></button>
-      <button class="icon-button account-trigger" id="accountOpen" aria-label="Аккаунт" title="Аккаунт">♙</button>
-      <button class="icon-button wishlist-trigger" id="wishlistToggle" aria-label="Избранное" title="Избранное">♡<span class="count-badge" id="wishlistCount">0</span></button>
-      <button class="icon-button cart-trigger" id="cartOpen" aria-label="Корзина" title="Корзина">♧<span class="count-badge" id="cartCount">0</span></button>
+      <button class="icon-button account-trigger" id="accountOpen" aria-label="Аккаунт" title="Аккаунт"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.7-3.4 3.6-5.5 7.5-5.5s6.8 2.1 7.5 5.5"></path></svg></button>
+      <button class="icon-button wishlist-trigger" id="wishlistToggle" aria-label="Избранное" title="Избранное"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 1 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"></path></svg><span class="count-badge" id="wishlistCount">0</span></button>
+      <button class="icon-button cart-trigger" id="cartOpen" aria-label="Корзина" title="Корзина"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 12H4L5 8Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg><span class="count-badge" id="cartCount">0</span></button>
     </div>
   </header>
   <div class="app-status hidden" id="appStatus" role="status" aria-live="polite"></div>
@@ -44,7 +42,7 @@
         <p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="heroEyebrow">НОВАЯ ГЛАВА · 01 / 25</span></p>
         <h1 data-i18n="heroTitle">Одежда,<br>которая <em>чувствует.</em></h1>
         <p class="hero-copy" data-i18n="heroCopy">Для тихой силы. Для смелых пауз.<br>Для тех, кто выбирает свой собственный мир.</p>
-        <a class="button button-gold" href="#collection"><span data-i18n="exploreCollection">Открыть коллекцию</span><span>↗</span></a>
+        <a class="button button-gold" href="/collection"><span data-i18n="exploreCollection">Открыть коллекцию</span><span>↗</span></a>
       </div>
       <div class="hero-index"><span>01</span><i></i><span>04</span></div>
       <div class="hero-caption">BISHKEK, KYRGYZSTAN · 42°52′ N 74°36′ E</div>
@@ -84,7 +82,7 @@
         <p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="manifestoEyebrow">НАША ФИЛОСОФИЯ</span></p>
         <h2 data-i18n="manifestoTitle">Меньше вещей.<br><em>Больше себя.</em></h2>
         <p data-i18n="manifestoText">Мы верим в одежду, у которой есть свой ритм. В тактильные ткани, честные силуэты и детали, которые открываются не сразу. Каждая вещь создана в Бишкеке небольшими тиражами — с уважением к ремеслу и к тому, кто её носит.</p>
-        <a href="#atelier" class="text-link"><span data-i18n="meetAtelier">Познакомиться с ателье</span><span>↗</span></a>
+        <a href="/atelier" class="text-link"><span data-i18n="meetAtelier">Познакомиться с ателье</span><span>↗</span></a>
         <div class="manifesto-signature">V<span>&</span>V</div>
       </div>
     </section>
@@ -140,7 +138,14 @@
     </section>
   </main>
 
-  <footer class="site-footer"><a class="wordmark footer-wordmark" href="#">VELVET <i>&</i> VOID<span class="wordmark-sub">BISHKEK · EST. 2025</span></a><p data-i18n="footerLine">Одежда, которая чувствует. Сделано с намерением в Бишкеке.</p><div class="footer-meta"><span>© 2025 VELVET & VOID</span><span data-i18n="footerMade">СДЕЛАНО В КЫРГЫЗСТАНЕ</span></div></footer>
+  <div id="legalPageRoot" class="legal-page-root hidden"></div>
+  <nav class="footer-policy-links" aria-label="Информация магазина">
+    <a href="/terms" data-policy-label="terms">Условия заказа</a>
+    <a href="/delivery" data-policy-label="delivery">Доставка</a>
+    <a href="/returns" data-policy-label="returns">Возврат</a>
+    <a href="/privacy" data-policy-label="privacy">Конфиденциальность</a>
+  </nav>
+  <footer class="site-footer"><a class="wordmark footer-wordmark" href="/"><span class="wordmark-main">VELVET <i>&</i> VOID</span><span class="wordmark-sub">BISHKEK · EST. 2025</span></a><p data-i18n="footerLine">Одежда, которая чувствует. Сделано с намерением в Бишкеке.</p><div class="footer-meta"><span>© 2025 VELVET & VOID</span><span data-i18n="footerMade">СДЕЛАНО В КЫРГЫЗСТАНЕ</span></div></footer>
 
   <div class="overlay" id="overlay" aria-hidden="true"></div>
   <aside class="drawer" id="cartDrawer" aria-label="Корзина" aria-hidden="true"><div class="drawer-header"><div><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="yourSelection">ВАШ ВЫБОР</span></p><h2><span data-i18n="yourCart">Корзина</span> <span id="drawerCartCount">(0)</span></h2></div><button class="close-button" data-close aria-label="Закрыть">×</button></div><div class="drawer-content" id="cartItems"></div><div class="drawer-footer" id="cartFooter"><div class="shipping-progress" role="status" aria-live="polite"><div class="shipping-progress-track" aria-hidden="true"><span id="shippingProgressBar"></span></div><p id="shippingProgressMessage"></p></div><div class="subtotal-row"><span data-i18n="subtotal">Промежуточный итог</span><strong id="cartSubtotal">0 сом</strong></div><button class="button button-gold button-full" id="checkoutOpen"><span data-i18n="checkout">Перейти к оформлению</span><span>↗</span></button></div></aside>

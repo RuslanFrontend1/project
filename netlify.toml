@@ -1,10 +1,54 @@
-# The site is the static HTML/CSS/JS in frontend/ — no framework, package
-# manager or build step. The Django API in backend/ is deployed separately
-# on Render (see render.yaml).
+# The React storefront is built from frontend/ and the Django API in backend/
+# is deployed separately on Render (see render.yaml).
 #
-# Building from frontend/ keeps the Python-only files at the repository
-# root (runtime.txt, .venv) out of the Netlify build.
+# Building from frontend/ keeps the Python-only files at the repository root
+# (runtime.txt, .venv) out of the Netlify build.
 [build]
   base = "frontend"
-  publish = "."
-  command = ""
+  publish = "dist"
+  command = "npm run build"
+
+[[redirects]]
+  from = "/collection"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/story"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/reviews"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/faq"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/atelier"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/terms"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/delivery"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/returns"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/privacy"
+  to = "/index.html"
+  status = 200

@@ -7,7 +7,7 @@ from store.models import Product
 
 
 class Command(BaseCommand):
-    help = "Add missing products from the initial VELVET & VOID catalog."
+    help = "Add missing products from the VELVET & VOID catalog."
 
     def handle(self, *args, **options):
         data_file = Path(__file__).resolve().parents[2] / "data" / "products.json"

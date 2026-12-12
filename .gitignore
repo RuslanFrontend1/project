@@ -4,3 +4,8 @@
 .vercel/
 # Local Netlify folder
 .netlify
+frontend/node_modules/
+frontend/dist/
+.venv/
+__pycache__/
+*.py[cod]

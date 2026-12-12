@@ -204,7 +204,7 @@
       "kz": "Нәзік әрленген жұқа мақта трикотажынан тігілген қарапайым топ. Қабаттап киюге ыңғайлы."
     },
     "price": 7800,
-    "image": "https://images.unsplash.com/photo-1551163943-3f6a855d1153?auto=format&fit=crop&w=900&q=82",
+    "image": "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=82",
     "sizes": [
       "XS",
       "S",
@@ -214,5 +214,533 @@
     "badge": "",
     "rating": 4.6,
     "reviews_count": 4
+  },
+  {
+    "id": "coat-09",
+    "category": "outerwear",
+    "name": {
+      "ru": "Пальто «Северный свет»",
+      "en": "Northern Light Coat",
+      "kg": "«Түндүк жарыгы» пальтосу",
+      "kz": "«Солтүстік шұғыла» пальтосы"
+    },
+    "description": {
+      "ru": "Длинное пальто из плотной шерсти с мягкой линией плеч и глубокими карманами.",
+      "en": "A long wool coat with a soft shoulder line and generous pockets.",
+      "kg": "Ийини жумшак, чөнтөктөрү терең калың жүндөн тигилген узун пальто.",
+      "kz": "Иығы жұмсақ, қалталары терең қалың жүннен тігілген ұзын пальто."
+    },
+    "price": 26500,
+    "image": "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "new",
+    "rating": 4.9,
+    "reviews_count": 7
+  },
+  {
+    "id": "coat-10",
+    "category": "outerwear",
+    "name": {
+      "ru": "Плащ «Городской дождь»",
+      "en": "City Rain Mac",
+      "kg": "«Шаар жамгыры» плащы",
+      "kz": "«Қала жаңбыры» плащы"
+    },
+    "description": {
+      "ru": "Лёгкий плащ с водоотталкивающей отделкой, съёмным капюшоном и поясом.",
+      "en": "A lightweight water-resistant mac with a removable hood and tie belt.",
+      "kg": "Суу өткөрбөгөн жеңил плащ, алынуучу капюшону жана куру бар.",
+      "kz": "Су өткізбейтін жеңіл плащ, алынбалы капюшоны мен белдігі бар."
+    },
+    "price": 18400,
+    "image": "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.7,
+    "reviews_count": 3
+  },
+  {
+    "id": "coat-11",
+    "category": "outerwear",
+    "name": {
+      "ru": "Жакет «Мягкая форма»",
+      "en": "Soft Form Jacket",
+      "kg": "«Жумшак форма» жакети",
+      "kz": "«Жұмсақ пішін» жакеті"
+    },
+    "description": {
+      "ru": "Небрежно элегантный жакет из фактурной ткани с лаконичной застёжкой.",
+      "en": "An easy, elegant jacket in tactile fabric with a clean, simple fastening.",
+      "kg": "Фактуралуу кездемеден тигилген, жөнөкөй топчулуу жарашыктуу жакет.",
+      "kz": "Текстуралы матадан тігілген, қарапайым ілгегі бар әсем жакет."
+    },
+    "price": 16800,
+    "image": "https://images.unsplash.com/photo-1566206091558-7f218b696731?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.8,
+    "reviews_count": 5
+  },
+  {
+    "id": "coat-12",
+    "category": "outerwear",
+    "name": {
+      "ru": "Куртка «После дождя»",
+      "en": "After the Rain Jacket",
+      "kg": "«Жамгырдан кийин» курткасы",
+      "kz": "«Жаңбырдан кейін» күртесі"
+    },
+    "description": {
+      "ru": "Укороченная куртка из матового хлопка с высоким воротником и аккуратными карманами.",
+      "en": "A cropped matte-cotton jacket with a high collar and neat pockets.",
+      "kg": "Бийик жакасы жана тыкан чөнтөктөрү бар күңүрт пахтадан тигилген кыска куртка.",
+      "kz": "Биік жағасы мен жинақы қалталары бар күңгірт мақтадан тігілген қысқа күрте."
+    },
+    "price": 15900,
+    "image": "https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "new",
+    "rating": 4.8,
+    "reviews_count": 4
+  },
+  {
+    "id": "coat-13",
+    "category": "outerwear",
+    "name": {
+      "ru": "Тренч «Медленный город»",
+      "en": "Slow City Trench",
+      "kg": "«Жай шаар» тренчи",
+      "kz": "«Баяу қала» тренчі"
+    },
+    "description": {
+      "ru": "Свободный хлопковый тренч с контрастной подкладкой и регулируемыми манжетами.",
+      "en": "An easy cotton trench with a contrasting lining and adjustable cuffs.",
+      "kg": "Ичи карама-каршы түстөгү, жеңинин учу жөнгө салынуучу кенен пахта тренчи.",
+      "kz": "Іші контраст түсті, жең ұшы реттелетін кең мақта тренчі."
+    },
+    "price": 20700,
+    "image": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.9,
+    "reviews_count": 6
+  },
+  {
+    "id": "coat-14",
+    "category": "outerwear",
+    "name": {
+      "ru": "Пальто «Тёплый камень»",
+      "en": "Warm Stone Coat",
+      "kg": "«Жылуу таш» пальтосу",
+      "kz": "«Жылы тас» пальтосы"
+    },
+    "description": {
+      "ru": "Прямое пальто спокойного оттенка из мягкой шерстяной ткани с поясом.",
+      "en": "A straight-cut coat in a quiet shade, made from soft wool and finished with a belt.",
+      "kg": "Жумшак жүндөн тигилген, куру бар түз жана токтоо түстөгү пальто.",
+      "kz": "Жұмсақ жүннен тігілген, белдігі бар тік пішінді сабырлы түсті пальто."
+    },
+    "price": 23900,
+    "image": "https://images.unsplash.com/photo-1581044777550-4cfa60707c03?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.7,
+    "reviews_count": 2
+  },
+  {
+    "id": "coat-15",
+    "category": "outerwear",
+    "name": {
+      "ru": "Бомбер «Свободный вечер»",
+      "en": "Open Evening Bomber",
+      "kg": "«Эркин кеч» бомбери",
+      "kz": "«Еркін кеш» бомберы"
+    },
+    "description": {
+      "ru": "Лёгкий бомбер с мягкой посадкой, матовой фурнитурой и удобными боковыми карманами.",
+      "en": "A lightweight bomber with an easy fit, matte hardware and handy side pockets.",
+      "kg": "Жеңил, эркин тигилген, күңүрт фурнитуралуу жана каптал чөнтөктүү бомбер.",
+      "kz": "Жеңіл, еркін пішімді, күңгірт фурнитурасы мен бүйір қалталары бар бомбер."
+    },
+    "price": 14900,
+    "image": "https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "new",
+    "rating": 4.8,
+    "reviews_count": 3
+  },
+  {
+    "id": "coat-16",
+    "category": "outerwear",
+    "name": {
+      "ru": "Жилет «Лёгкий слой»",
+      "en": "Light Layer Vest",
+      "kg": "«Жеңил катмар» жилети",
+      "kz": "«Жеңіл қабат» жилеті"
+    },
+    "description": {
+      "ru": "Удлинённый жилет с мягкой подкладкой — самостоятельный акцент или дополнительный слой.",
+      "en": "An elongated lined vest that works as a statement on its own or as an extra layer.",
+      "kg": "Узун, ичи жумшак жилетти өзүнчө же кошумча катмар катары кийсе болот.",
+      "kz": "Ұзын, астары жұмсақ жилетті жеке киюге де, қосымша қабат ретінде де болады."
+    },
+    "price": 12800,
+    "image": "https://images.unsplash.com/photo-1543076447-215ad9ba6923?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.6,
+    "reviews_count": 2
+  },
+  {
+    "id": "suit-09",
+    "category": "suits",
+    "name": {
+      "ru": "Костюм «Точная линия»",
+      "en": "Clean Line Suit",
+      "kg": "«Так сызык» костюму",
+      "kz": "«Нақты сызық» костюмі"
+    },
+    "description": {
+      "ru": "Лаконичный жакет и прямые брюки с безупречной посадкой для будней и вечера.",
+      "en": "A clean blazer and straight trousers with a precise fit for workdays and evenings.",
+      "kg": "Жумуш күнүнө да, кечки учурга да жарашкан жакет менен түз шым.",
+      "kz": "Жұмысқа да, кешкі кездесуге де жарасатын жакет пен тік шалбар."
+    },
+    "price": 22800,
+    "image": "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "new",
+    "rating": 4.9,
+    "reviews_count": 5
+  },
+  {
+    "id": "suit-10",
+    "category": "suits",
+    "name": {
+      "ru": "Брюки «Новая перспектива»",
+      "en": "New Perspective Trousers",
+      "kg": "«Жаңы көз караш» шымы",
+      "kz": "«Жаңа көзқарас» шалбары"
+    },
+    "description": {
+      "ru": "Брюки с высокой посадкой и мягкими складками, которые легко сочетаются с базовым гардеробом.",
+      "en": "High-rise trousers with soft pleats, made to pair easily with wardrobe staples.",
+      "kg": "Бийик белдүү, жумшак бүктөмдөрү бар, күнүмдүк кийимдерге оңой айкалышкан шым.",
+      "kz": "Белі биік, жұмсақ қатпарлы, күнделікті киіммен оңай үйлесетін шалбар."
+    },
+    "price": 11900,
+    "image": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.7,
+    "reviews_count": 4
+  },
+  {
+    "id": "suit-11",
+    "category": "suits",
+    "name": {
+      "ru": "Юбка «Свободный шаг»",
+      "en": "Easy Step Skirt",
+      "kg": "«Эркин кадам» юбкасы",
+      "kz": "«Еркін қадам» белдемшесі"
+    },
+    "description": {
+      "ru": "Юбка миди из струящейся ткани, дополненная аккуратной застёжкой и боковым разрезом.",
+      "en": "A fluid midi skirt with a neat fastening and a discreet side slit.",
+      "kg": "Жатык кездемеден тигилген миди юбка, тыкан бекиткичи жана каптал тиликчеси бар.",
+      "kz": "Сусылмалы матадан тігілген миди белдемше, жинақы ілгегі мен бүйір тілігі бар."
+    },
+    "price": 9800,
+    "image": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.8,
+    "reviews_count": 3
+  },
+  {
+    "id": "suit-12",
+    "category": "suits",
+    "name": {
+      "ru": "Рубашка «Белый лист»",
+      "en": "Blank Page Shirt",
+      "kg": "«Ак барак» көйнөгү",
+      "kz": "«Ақ парақ» жейдесі"
+    },
+    "description": {
+      "ru": "Свободная рубашка из мягкого хлопка с выразительным воротником и аккуратными манжетами.",
+      "en": "A relaxed soft-cotton shirt with a considered collar and tidy cuffs.",
+      "kg": "Жумшак пахтадан тигилген, жакасы менен жең учтары тыкан кенен көйнөк.",
+      "kz": "Жұмсақ мақтадан тігілген, жағасы мен жең ұшы жинақы кең жейде."
+    },
+    "price": 8900,
+    "image": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "new",
+    "rating": 4.8,
+    "reviews_count": 6
+  },
+  {
+    "id": "suit-13",
+    "category": "suits",
+    "name": {
+      "ru": "Жакет «Тихий акцент»",
+      "en": "Quiet Accent Blazer",
+      "kg": "«Тынч басым» жакети",
+      "kz": "«Биязы екпін» жакеті"
+    },
+    "description": {
+      "ru": "Структурный жакет из приятной на ощупь ткани с тонкой ручной отделкой.",
+      "en": "A structured blazer in tactile fabric, finished with subtle hand detailing.",
+      "kg": "Жагымдуу фактуралуу кездемеден тигилип, кол менен назик жасалгаланган жакет.",
+      "kz": "Жағымды текстуралы матадан тігіліп, қолмен нәзік әрленген жакет."
+    },
+    "price": 17600,
+    "image": "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.9,
+    "reviews_count": 4
+  },
+  {
+    "id": "suit-14",
+    "category": "suits",
+    "name": {
+      "ru": "Платье «Линия света»",
+      "en": "Line of Light Dress",
+      "kg": "«Жарык сызык» көйнөгү",
+      "kz": "«Жарық сызығы» көйлегі"
+    },
+    "description": {
+      "ru": "Платье миди с мягко очерченной талией и лаконичным силуэтом на каждый день.",
+      "en": "A midi dress with a softly defined waist and an understated everyday silhouette.",
+      "kg": "Бел сызыгы жумшак белгиленген, күн сайын кийүүгө ылайыктуу миди көйнөк.",
+      "kz": "Бел тұсы жұмсақ айқындалған, күнделікті киюге арналған миди көйлек."
+    },
+    "price": 16400,
+    "image": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "new",
+    "rating": 4.8,
+    "reviews_count": 8
+  },
+  {
+    "id": "suit-15",
+    "category": "suits",
+    "name": {
+      "ru": "Топ «Чистый лист»",
+      "en": "Clean Slate Top",
+      "kg": "«Таза барак» топу",
+      "kz": "«Таза парақ» топы"
+    },
+    "description": {
+      "ru": "Топ из гладкой ткани с мягким вырезом — самостоятельная вещь или основа для многослойности.",
+      "en": "A smooth-fabric top with a soft neckline, made to stand alone or layer easily.",
+      "kg": "Жумшак жакасы бар жылмакай топту өзүнчө же катмарлап кийсе болот.",
+      "kz": "Жұмсақ ойындысы бар тегіс топты жеке не қабаттап киюге болады."
+    },
+    "price": 7200,
+    "image": "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.6,
+    "reviews_count": 2
+  },
+  {
+    "id": "suit-16",
+    "category": "suits",
+    "name": {
+      "ru": "Шорты «Тёплый сезон»",
+      "en": "Warm Season Shorts",
+      "kg": "«Жылуу мезгил» шорту",
+      "kz": "«Жылы маусым» шорты"
+    },
+    "description": {
+      "ru": "Шорты с высокой посадкой и мягкими складками для лёгких городских образов.",
+      "en": "High-rise shorts with soft pleats for relaxed city dressing.",
+      "kg": "Шаарга жеңил кийимдерге ылайыктуу бийик белдүү, жумшак бүктөмдүү шорт.",
+      "kz": "Қалаға арналған жеңіл киімге лайық белі биік, жұмсақ қатпарлы шорт."
+    },
+    "price": 8500,
+    "image": "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.7,
+    "reviews_count": 3
+  },
+  {
+    "id": "knit-09",
+    "category": "knitwear",
+    "name": {
+      "ru": "Свитер «Тихое утро»",
+      "en": "Quiet Morning Sweater",
+      "kg": "«Тынч таң» свитери",
+      "kz": "«Тыныш таң» жемпірі"
+    },
+    "description": {
+      "ru": "Мягкий свитер из тонкой шерсти с круглым воротом и свободной посадкой.",
+      "en": "A soft fine-wool sweater with a round neck and an easy fit.",
+      "kg": "Тегерек жакасы бар, жука жүндөн тигилген жумшак кенен свитер.",
+      "kz": "Дөңгелек жағалы, жұқа жүннен тігілген жұмсақ кең жемпір."
+    },
+    "price": 13200,
+    "image": "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "new",
+    "rating": 4.9,
+    "reviews_count": 9
+  },
+  {
+    "id": "knit-10",
+    "category": "knitwear",
+    "name": {
+      "ru": "Кардиган «Облачный день»",
+      "en": "Cloudy Day Cardigan",
+      "kg": "«Булуттуу күн» кардиганы",
+      "kz": "«Бұлтты күн» кардиганы"
+    },
+    "description": {
+      "ru": "Кардиган из нежного трикотажа с перламутровыми пуговицами и мягкой линией плеч.",
+      "en": "A gentle knit cardigan with mother-of-pearl buttons and a soft shoulder line.",
+      "kg": "Бермет топчулуу, ийини жумшак назик трикотаж кардиган.",
+      "kz": "Інжу түймелі, иығы жұмсақ нәзік трикотаж кардиган."
+    },
+    "price": 14700,
+    "image": "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.8,
+    "reviews_count": 7
+  },
+  {
+    "id": "knit-11",
+    "category": "knitwear",
+    "name": {
+      "ru": "Водолазка «Вторая кожа»",
+      "en": "Second Skin Turtleneck",
+      "kg": "«Экинчи тери» водолазкасы",
+      "kz": "«Екінші тері» водолазкасы"
+    },
+    "description": {
+      "ru": "Тонкая водолазка из мягкого хлопкового трикотажа — удобная база для прохладных дней.",
+      "en": "A fine soft-cotton turtleneck, an easy base layer for cooler days.",
+      "kg": "Салкын күндөргө ылайыктуу жумшак пахта трикотажынан тигилген жука водолазка.",
+      "kz": "Салқын күндерге арналған жұмсақ мақта трикотажынан тігілген жұқа водолазка."
+    },
+    "price": 6900,
+    "image": "https://images.unsplash.com/photo-1551163943-3f6a855d1153?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.7,
+    "reviews_count": 5
+  },
+  {
+    "id": "knit-12",
+    "category": "knitwear",
+    "name": {
+      "ru": "Поло «Мягкий ритм»",
+      "en": "Soft Rhythm Polo",
+      "kg": "«Жумшак ыргак» полосу",
+      "kz": "«Жұмсақ ырғақ» полосы"
+    },
+    "description": {
+      "ru": "Трикотажное поло с деликатным воротником и короткой планкой на пуговицах.",
+      "en": "A knit polo with a delicate collar and a short button placket.",
+      "kg": "Назик жакасы жана кыска топчулуу бөлүгү бар трикотаж поло.",
+      "kz": "Нәзік жағасы мен қысқа түймелі өңірі бар трикотаж поло."
+    },
+    "price": 8400,
+    "image": "https://images.unsplash.com/photo-1583743814966-8936f37f4678?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "new",
+    "rating": 4.8,
+    "reviews_count": 4
+  },
+  {
+    "id": "knit-13",
+    "category": "knitwear",
+    "name": {
+      "ru": "Платье «Тёплый свет»",
+      "en": "Warm Light Knit Dress",
+      "kg": "«Жылуу жарык» токулган көйнөгү",
+      "kz": "«Жылы жарық» тоқылған көйлегі"
+    },
+    "description": {
+      "ru": "Мягкое трикотажное платье с прямым силуэтом и комфортной длиной миди.",
+      "en": "A soft knit dress with a straight silhouette and a comfortable midi length.",
+      "kg": "Түз силуэттүү, узундугу ыңгайлуу миди жумшак трикотаж көйнөк.",
+      "kz": "Тік пішімді, ұзындығы ыңғайлы миди жұмсақ трикотаж көйлек."
+    },
+    "price": 15800,
+    "image": "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.9,
+    "reviews_count": 6
+  },
+  {
+    "id": "knit-14",
+    "category": "knitwear",
+    "name": {
+      "ru": "Топ «Лёгкое касание»",
+      "en": "Light Touch Knit Top",
+      "kg": "«Жеңил тийүү» трикотаж топу",
+      "kz": "«Жеңіл жанасу» трикотаж топы"
+    },
+    "description": {
+      "ru": "Лёгкий трикотажный топ с мягкой фактурой, который удобно носить отдельно и под жакет.",
+      "en": "A light knit top with a soft texture, easy to wear alone or under a blazer.",
+      "kg": "Жумшак фактуралуу жеңил топту өзүнчө же жакеттин астынан кийсе болот.",
+      "kz": "Жұмсақ текстуралы жеңіл топты жеке не жакеттің астынан киюге болады."
+    },
+    "price": 6400,
+    "image": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "",
+    "rating": 4.6,
+    "reviews_count": 2
+  },
+  {
+    "id": "knit-15",
+    "category": "knitwear",
+    "name": {
+      "ru": "Свитер «Горный воздух»",
+      "en": "Mountain Air Sweater",
+      "kg": "«Тоо абасы» свитери",
+      "kz": "«Тау ауасы» жемпірі"
+    },
+    "description": {
+      "ru": "Объёмный свитер с выразительной вязкой, созданный для спокойных прохладных дней.",
+      "en": "An oversized sweater with a distinctive knit, made for quiet, cool days.",
+      "kg": "Салкын күндөргө арналган, токулмасы көрүнүктүү кенен свитер.",
+      "kz": "Салқын күндерге арналған, тоқымасы айқын кең жемпір."
+    },
+    "price": 14300,
+    "image": "https://images.unsplash.com/photo-1578681994506-b8f463449011?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["XS", "S", "M", "L"],
+    "badge": "new",
+    "rating": 4.8,
+    "reviews_count": 5
+  },
+  {
+    "id": "knit-16",
+    "category": "knitwear",
+    "name": {
+      "ru": "Шарф «Мягкая пауза»",
+      "en": "Soft Pause Scarf",
+      "kg": "«Жумшак тыныгуу» жоолугу",
+      "kz": "«Жұмсақ үзіліс» мойынорағышы"
+    },
+    "description": {
+      "ru": "Длинный мягкий шарф из тёплой смеси шерсти и кашемира, который легко сочетать с верхней одеждой.",
+      "en": "A long, soft wool-and-cashmere blend scarf that pairs easily with outerwear.",
+      "kg": "Сырткы кийимге оңой айкалышкан жүн менен кашемир аралашмасынан узун жумшак жоолук.",
+      "kz": "Сырт киіммен оңай үйлесетін жүн мен кашемир қоспасынан жасалған ұзын жұмсақ мойынорағыш."
+    },
+    "price": 5900,
+    "image": "https://images.unsplash.com/photo-1564584217132-2271feaeb3c5?auto=format&fit=crop&w=900&q=82",
+    "sizes": ["ONE SIZE"],
+    "badge": "",
+    "rating": 4.7,
+    "reviews_count": 3
   }
 ]

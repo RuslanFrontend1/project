@@ -15,6 +15,8 @@
 .icon-button:hover{background:rgba(201,169,110,.1);border-color:var(--gold);color:var(--gold)}
 .icon-button--active{background:var(--gold);border-color:var(--gold);color:#171510}
 .icon-button.disabled{opacity:.4;cursor:not-allowed}
+body.light .favorite-btn{background:rgba(255,253,249,.94);color:var(--text)}
+body.light .quick-view-btn{background:rgba(255,253,249,.94);color:var(--text)}
 
 .input-group{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
 .input-label{font-size:9px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}

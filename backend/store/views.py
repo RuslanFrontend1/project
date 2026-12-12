@@ -5,6 +5,7 @@ import logging
 import re
 import secrets
 import socket
+import smtplib
 import urllib.error
 import urllib.request
 import uuid
@@ -24,12 +25,14 @@ from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.models import Avg, Count, Q, Sum
 from django.http import Http404
 from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
+import stripe
 
 from .models import Booking, Order, PasswordResetCode, Product, Review, Subscriber
 
@@ -73,6 +76,8 @@ def product_payload(product):
         "price": product.price,
         "image": product.image,
         "sizes": product.sizes,
+        "stock": product.stock if isinstance(product.stock, dict) else {},
+        "availability_status": product.availability_status,
         "badge": product.badge,
         "rating": float(product.rating),
         "reviews": product.reviews_count,
@@ -97,6 +102,29 @@ def valid_product_data(data):
         return None, "Product price must be a positive whole number."
     price = int(raw_price)
     image_url = urlparse(image if isinstance(image, str) else "")
+    normalized_sizes = (
+        list(dict.fromkeys(size.upper() for size in sizes if isinstance(size, str)))
+        if isinstance(sizes, list)
+        else []
+    )
+    raw_stock = data.get("stock")
+    stock = {}
+    if raw_stock is not None:
+        if not isinstance(raw_stock, dict):
+            return None, "Product stock data is invalid."
+        if any(str(size).upper() not in normalized_sizes for size in raw_stock):
+            return None, "Product stock data contains an unknown size."
+        for size in normalized_sizes:
+            quantity = raw_stock.get(size, raw_stock.get(size.lower(), 0))
+            if (
+                isinstance(quantity, bool)
+                or not isinstance(quantity, int)
+                or quantity < 0
+                or quantity > 100000
+            ):
+                return None, "Product stock must contain non-negative whole numbers."
+            stock[size] = quantity
+    availability_status = data.get("availability_status")
     if (
         category not in Product.Category.values
         or not isinstance(name, dict)
@@ -115,17 +143,24 @@ def valid_product_data(data):
         or any(not isinstance(size, str) or size.upper() not in VALID_SIZES for size in sizes)
         or not isinstance(badge, str)
         or badge not in {"", *Product.Badge.values}
+        or availability_status is not None
+        and availability_status not in Product.Availability.values
     ):
         return None, "Product data is invalid."
-    return {
+    values = {
         "category": category,
         "name": name,
         "description": description,
         "price": price,
         "image": image_url.geturl(),
-        "sizes": list(dict.fromkeys(size.upper() for size in sizes)),
+        "sizes": normalized_sizes,
         "badge": badge,
-    }, None
+    }
+    if raw_stock is not None:
+        values["stock"] = stock
+    if availability_status is not None:
+        values["availability_status"] = availability_status
+    return values, None
 
 
 def require_admin(request):
@@ -304,6 +339,144 @@ def notify_telegram(message):
     return {"configured": True, "sent": sent}
 
 
+def email_service_configured():
+    return bool(
+        gmail_api_configured()
+        or settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD
+        or settings.RESEND_API_KEY
+        or settings.BREVO_API_KEY
+    )
+
+
+def send_store_email(recipient, subject, body):
+    if not email_service_configured():
+        return {"configured": False, "sent": False}
+
+    resend_api_key = settings.RESEND_API_KEY.strip()
+    brevo_api_key = settings.BREVO_API_KEY.strip()
+    try:
+        if resend_api_key:
+            payload = {
+                "from": settings.DEFAULT_FROM_EMAIL,
+                "to": [recipient],
+                "subject": subject,
+                "text": body,
+            }
+            req = urllib.request.Request(
+                "https://api.resend.com/emails",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {resend_api_key}",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=settings.EMAIL_TIMEOUT) as response:
+                response.read()
+                if response.status not in (200, 201):
+                    raise RuntimeError(f"Resend returned HTTP {response.status}.")
+        elif gmail_api_configured():
+            send_gmail_api_email(recipient, subject, body)
+        elif brevo_api_key:
+            payload = {
+                "sender": {
+                    "email": settings.DEFAULT_FROM_EMAIL,
+                    "name": "VELVET & VOID",
+                },
+                "to": [{"email": recipient}],
+                "subject": subject,
+                "textContent": body,
+            }
+            req = urllib.request.Request(
+                "https://api.brevo.com/v3/smtp/email",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "api-key": brevo_api_key,
+                    "accept": "application/json",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=settings.EMAIL_TIMEOUT) as response:
+                response.read()
+                if response.status not in (200, 201):
+                    raise RuntimeError(f"Brevo returned HTTP {response.status}.")
+        else:
+            previous_timeout = socket.getdefaulttimeout()
+            socket.setdefaulttimeout(settings.EMAIL_TIMEOUT)
+            try:
+                sent_count = send_mail(
+                    subject=subject,
+                    message=body,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[recipient],
+                    fail_silently=False,
+                )
+            finally:
+                socket.setdefaulttimeout(previous_timeout)
+            if sent_count != 1:
+                raise RuntimeError("SMTP did not accept the customer email.")
+    except (
+        urllib.error.URLError,
+        TimeoutError,
+        OSError,
+        ValueError,
+        RuntimeError,
+        smtplib.SMTPException,
+        http.client.HTTPException,
+    ):
+        logger.exception("Customer email delivery failed.")
+        return {"configured": True, "sent": False}
+
+    return {"configured": True, "sent": True}
+
+
+def stripe_is_configured():
+    return bool(
+        settings.STRIPE_ENABLED
+        and settings.STRIPE_SECRET_KEY
+        and settings.STRIPE_WEBHOOK_SECRET
+        and (
+            settings.STRIPE_SECRET_KEY.startswith("sk_test_")
+            or settings.STRIPE_LIVE_PAYMENTS_ENABLED
+        )
+        and re.fullmatch(r"[a-z]{3}", settings.STRIPE_CURRENCY)
+    )
+
+
+def release_order_stock(order):
+    if order.stock_released:
+        return
+    with transaction.atomic():
+        locked_order = Order.objects.select_for_update().get(pk=order.pk)
+        if locked_order.stock_released:
+            return
+        product_ids = {item["id"] for item in locked_order.items}
+        products_by_id = {
+            product.pk: product
+            for product in Product.objects.select_for_update().filter(pk__in=product_ids)
+        }
+        changed_products = set()
+        for item in locked_order.items:
+            product = products_by_id.get(item["id"])
+            if product is None:
+                logger.warning(
+                    "Unable to restore inventory for deleted product %s in order %s.",
+                    item["id"],
+                    locked_order.order_number,
+                )
+                continue
+            stock = dict(product.stock) if isinstance(product.stock, dict) else {}
+            size = item["size"]
+            stock[size] = int(stock.get(size, 0)) + int(item["quantity"])
+            product.stock = stock
+            changed_products.add(product.pk)
+        for product_id in changed_products:
+            products_by_id[product_id].save(update_fields=["stock"])
+        locked_order.stock_released = True
+        locked_order.save(update_fields=["stock_released"])
+
+
 def order_payload(order):
     return {
         "id": str(order.pk),
@@ -320,6 +493,7 @@ def order_payload(order):
         "shipping": order.shipping,
         "total": order.total,
         "status": order.status,
+        "payment_status": order.payment_status,
         "created_at": order.created_at.isoformat(),
     }
 
@@ -349,11 +523,9 @@ def config(request):
             getattr(settings, "TELEGRAM_BOT_TOKEN", "")
             and getattr(settings, "TELEGRAM_CHAT_ID", "")
         ),
-        "emailConfigured": bool(
-            gmail_api_configured()
-            or settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD
-            or settings.BREVO_API_KEY
-        ),
+        "emailConfigured": email_service_configured(),
+        "stripeConfigured": stripe_is_configured(),
+        "stripeCurrency": settings.STRIPE_CURRENCY.upper(),
     })
 
 
@@ -392,6 +564,7 @@ def products(request):
                 return api_error("A product with this ID already exists.", status.HTTP_409_CONFLICT)
         else:
             product_id = f"vv-{uuid.uuid4()}"
+        values.setdefault("stock", {size: 0 for size in values["sizes"]})
         values["id"] = product_id
         product = Product.objects.create(**values)
         return Response(product_payload(product), status=status.HTTP_201_CREATED)
@@ -543,39 +716,63 @@ def orders(request):
     ):
         return api_error("Order data is invalid.")
 
+    if payment == Order.Payment.STRIPE and not stripe_is_configured():
+        return api_error(
+            "Card payments are not configured for this store.",
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
     product_ids = [item.get("id") for item in raw_items if isinstance(item, dict)]
     if len(product_ids) != len(raw_items) or any(not isinstance(item, str) for item in product_ids):
         return api_error("Order items are invalid.")
-    catalog = {product.pk: product for product in Product.objects.filter(pk__in=product_ids)}
-    items = []
-    for raw_item in raw_items:
-        product = catalog.get(raw_item["id"])
-        size = raw_item.get("size")
-        quantity = raw_item.get("quantity")
-        if (
-            not product
-            or size not in product.sizes
-            or isinstance(quantity, bool)
-            or not isinstance(quantity, int)
-            or not 1 <= quantity <= 20
-        ):
-            return api_error("An item in this order is invalid.")
-        items.append({
-            "id": product.pk,
-            "name": product.name,
-            "price": product.price,
-            "size": size,
-            "quantity": quantity,
-        })
-
-    subtotal = sum(item["price"] * item["quantity"] for item in items)
-    shipping = (
-        0
-        if delivery == Order.Delivery.PICKUP or subtotal >= FREE_SHIPPING_THRESHOLD
-        else COURIER_SHIPPING
-    )
-    order_number = f"VV-{uuid.uuid4().hex[:12].upper()}"
     with transaction.atomic():
+        catalog = {
+            product.pk: product
+            for product in Product.objects.select_for_update().filter(pk__in=product_ids)
+        }
+        items = []
+        reserved = {}
+        for raw_item in raw_items:
+            product = catalog.get(raw_item["id"])
+            size = raw_item.get("size")
+            quantity = raw_item.get("quantity")
+            if (
+                not product
+                or size not in product.sizes
+                or isinstance(quantity, bool)
+                or not isinstance(quantity, int)
+                or not 1 <= quantity <= 20
+            ):
+                return api_error("An item in this order is invalid.")
+
+            key = (product.pk, size)
+            requested_quantity = reserved.get(key, 0) + quantity
+            stock = product.stock if isinstance(product.stock, dict) else {}
+            if (
+                product.availability_status != Product.Availability.AVAILABLE
+                or not isinstance(stock.get(size, 0), int)
+                or stock.get(size, 0) < requested_quantity
+            ):
+                return api_error(
+                    "A selected size is unavailable in the requested quantity.",
+                    status.HTTP_409_CONFLICT,
+                )
+            reserved[key] = requested_quantity
+            items.append({
+                "id": product.pk,
+                "name": product.name,
+                "price": product.price,
+                "size": size,
+                "quantity": quantity,
+            })
+
+        subtotal = sum(item["price"] * item["quantity"] for item in items)
+        shipping = (
+            0
+            if delivery == Order.Delivery.PICKUP or subtotal >= FREE_SHIPPING_THRESHOLD
+            else COURIER_SHIPPING
+        )
+        order_number = f"VV-{uuid.uuid4().hex[:12].upper()}"
         order = Order.objects.create(
             order_number=order_number,
             user=request.user if request.user.is_authenticated else None,
@@ -590,6 +787,73 @@ def orders(request):
             shipping=shipping,
             total=subtotal + shipping,
         )
+        for (product_id, size), quantity in reserved.items():
+            product = catalog[product_id]
+            stock = dict(product.stock) if isinstance(product.stock, dict) else {}
+            stock[size] = int(stock.get(size, 0)) - quantity
+            product.stock = stock
+            product.save(update_fields=["stock"])
+
+    checkout_url = None
+    if payment == Order.Payment.STRIPE:
+        line_items = [
+            {
+                "quantity": item["quantity"],
+                "price_data": {
+                    "currency": settings.STRIPE_CURRENCY,
+                    "unit_amount": item["price"] * 100,
+                    "product_data": {
+                        "name": item["name"].get("ru", item["id"])
+                        if isinstance(item["name"], dict)
+                        else item["id"],
+                    },
+                },
+            }
+            for item in items
+        ]
+        if shipping:
+            line_items.append({
+                "quantity": 1,
+                "price_data": {
+                    "currency": settings.STRIPE_CURRENCY,
+                    "unit_amount": shipping * 100,
+                    "product_data": {"name": "Courier delivery"},
+                },
+            })
+        try:
+            stripe_session = stripe.checkout.Session.create(
+                api_key=settings.STRIPE_SECRET_KEY,
+                mode="payment",
+                customer_email=order.email,
+                client_reference_id=str(order.pk),
+                success_url=settings.STRIPE_SUCCESS_URL,
+                cancel_url=settings.STRIPE_CANCEL_URL,
+                line_items=line_items,
+                metadata={"order_id": str(order.pk)},
+            )
+        except stripe.StripeError:
+            logger.exception("Could not create Stripe Checkout session for %s.", order.order_number)
+            order.payment_status = Order.PaymentStatus.FAILED
+            order.status = Order.Status.CANCELLED
+            order.save(update_fields=["payment_status", "status"])
+            release_order_stock(order)
+            return api_error(
+                "Card payment could not be started. Please try again or choose another method.",
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        if not stripe_session.url:
+            logger.error("Stripe Checkout session %s did not provide a redirect URL.", stripe_session.id)
+            order.payment_status = Order.PaymentStatus.FAILED
+            order.status = Order.Status.CANCELLED
+            order.save(update_fields=["payment_status", "status"])
+            release_order_stock(order)
+            return api_error(
+                "Card payment could not be started. Please try again or choose another method.",
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        order.stripe_checkout_session_id = stripe_session.id
+        order.save(update_fields=["stripe_checkout_session_id"])
+        checkout_url = stripe_session.url
 
     item_lines = [
         f"• {escape_html(item['name'].get('ru') or item['id'])} — "
@@ -610,10 +874,145 @@ def orders(request):
         f"Итого: {order.total} сом",
     ])
     notification = notify_telegram(notification_text)
+    email_notification = {"configured": False, "sent": False}
+    if payment != Order.Payment.STRIPE:
+        email_notification = send_store_email(
+            order.email,
+            f"Заказ {order.order_number} принят — VELVET & VOID",
+            (
+                f"Здравствуйте, {order.customer}!\n\n"
+                f"Мы получили ваш заказ {order.order_number}.\n"
+                f"Сумма: {order.total} сом.\n"
+                "Мы сообщим вам об изменении статуса заказа."
+            ),
+        )
     return Response(
-        {"order": {**order_payload(order), "notification": notification}},
+        {
+            "order": {
+                **order_payload(order),
+                "notification": notification,
+                "emailNotification": email_notification,
+            },
+            "checkoutUrl": checkout_url,
+        },
         status=status.HTTP_201_CREATED,
     )
+
+
+@csrf_exempt
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def stripe_webhook(request):
+    if not settings.STRIPE_ENABLED or not settings.STRIPE_WEBHOOK_SECRET:
+        return api_error("Stripe webhook is not configured.", status.HTTP_503_SERVICE_UNAVAILABLE)
+    signature = request.headers.get("Stripe-Signature", "")
+    try:
+        event = stripe.Webhook.construct_event(
+            request.body,
+            signature,
+            settings.STRIPE_WEBHOOK_SECRET,
+        )
+    except (ValueError, stripe.SignatureVerificationError):
+        return api_error("Stripe webhook signature is invalid.", status.HTTP_400_BAD_REQUEST)
+
+    event_type = event["type"]
+    session_events = {
+        "checkout.session.completed",
+        "checkout.session.async_payment_succeeded",
+        "checkout.session.async_payment_failed",
+        "checkout.session.expired",
+    }
+    if event_type in session_events:
+        checkout_session = event["data"]["object"]
+        metadata = checkout_session.get("metadata") or {}
+        order_id = metadata.get("order_id") or checkout_session.get("client_reference_id")
+        if not order_id:
+            logger.error("Stripe event %s has no order reference.", event_type)
+            return Response({"received": True})
+        try:
+            order = Order.objects.get(pk=order_id)
+        except (Order.DoesNotExist, ValueError):
+            logger.error("Stripe event %s refers to an unknown order.", event_type)
+            return Response({"received": True})
+
+        send_payment_email = False
+        if event_type in {
+            "checkout.session.completed",
+            "checkout.session.async_payment_succeeded",
+        } and checkout_session.get("payment_status") == "paid":
+            with transaction.atomic():
+                order = Order.objects.select_for_update().get(pk=order.pk)
+                if order.payment_status != Order.PaymentStatus.PAID:
+                    order.payment_status = Order.PaymentStatus.PAID
+                    payment_intent = checkout_session.get("payment_intent")
+                    order.stripe_payment_intent_id = (
+                        payment_intent.get("id")
+                        if isinstance(payment_intent, dict)
+                        else payment_intent or ""
+                    )
+                    order.save(
+                        update_fields=["payment_status", "stripe_payment_intent_id"]
+                    )
+                    send_payment_email = True
+            if send_payment_email:
+                notification = send_store_email(
+                    order.email,
+                    f"Оплата заказа {order.order_number} подтверждена",
+                    (
+                        f"Здравствуйте, {order.customer}!\n\n"
+                        f"Оплата заказа {order.order_number} на сумму "
+                        f"{order.total} сом подтверждена. Текущий статус заказа: "
+                        f"{order.get_status_display()}."
+                    ),
+                )
+                if not notification["sent"]:
+                    logger.error(
+                        "Payment email for order %s was not sent (configured=%s).",
+                        order.order_number,
+                        notification["configured"],
+                    )
+        elif event_type in {
+            "checkout.session.async_payment_failed",
+            "checkout.session.expired",
+        }:
+            order_cancelled = False
+            with transaction.atomic():
+                order = Order.objects.select_for_update().get(pk=order.pk)
+                if order.payment_status == Order.PaymentStatus.PENDING:
+                    order.payment_status = Order.PaymentStatus.FAILED
+                    order.status = Order.Status.CANCELLED
+                    order.save(update_fields=["payment_status", "status"])
+                    order_cancelled = True
+            if order_cancelled:
+                release_order_stock(order)
+                notification = send_store_email(
+                    order.email,
+                    f"Оплата заказа {order.order_number} не завершена",
+                    (
+                        f"Здравствуйте, {order.customer}!\n\n"
+                        f"Оплата заказа {order.order_number} не завершена. "
+                        "Заказ отменён, зарезервированный товар снова доступен."
+                    ),
+                )
+                if not notification["sent"]:
+                    logger.error(
+                        "Payment failure email for order %s was not sent (configured=%s).",
+                        order.order_number,
+                        notification["configured"],
+                    )
+    elif event_type == "charge.refunded":
+        charge = event["data"]["object"]
+        payment_intent = charge.get("payment_intent")
+        if (
+            payment_intent
+            and charge.get("amount_refunded") >= charge.get("amount")
+        ):
+            Order.objects.filter(
+                stripe_payment_intent_id=payment_intent,
+                payment_status=Order.PaymentStatus.PAID,
+            ).update(payment_status=Order.PaymentStatus.REFUNDED)
+
+    return Response({"received": True})
 
 
 @api_view(["POST"])
@@ -809,9 +1208,36 @@ def admin_order_detail(request, order_id):
         order = Order.objects.get(pk=order_id)
     except Order.DoesNotExist as error:
         raise Http404("Order not found.") from error
+    if order.status == Order.Status.CANCELLED and new_status != Order.Status.CANCELLED:
+        return api_error("A cancelled order cannot be reopened.")
+    if (
+        new_status == Order.Status.CANCELLED
+        and order.payment_status == Order.PaymentStatus.PAID
+    ):
+        return api_error(
+            "Refund the paid order in Stripe before cancelling it.",
+            status.HTTP_409_CONFLICT,
+        )
+    if order.status == new_status:
+        return Response({"id": str(order.pk), "status": order.status})
     order.status = new_status
     order.save(update_fields=["status"])
-    return Response({"id": str(order.pk), "status": order.status})
+    if new_status == Order.Status.CANCELLED:
+        release_order_stock(order)
+    email_notification = send_store_email(
+        order.email,
+        f"Статус заказа {order.order_number} изменён",
+        (
+            f"Здравствуйте, {order.customer}!\n\n"
+            f"Статус заказа {order.order_number} обновлён: "
+            f"{order.get_status_display()}."
+        ),
+    )
+    return Response({
+        "id": str(order.pk),
+        "status": order.status,
+        "emailNotification": email_notification,
+    })
 
 
 @api_view(["POST"])
@@ -837,8 +1263,9 @@ def forgot_password(request):
 
     gmail_api_ready = gmail_api_configured()
     smtp_configured = bool(settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD)
+    resend_api_key = settings.RESEND_API_KEY.strip()
     brevo_api_key = settings.BREVO_API_KEY.strip()
-    if not gmail_api_ready and not brevo_api_key and not smtp_configured:
+    if not gmail_api_ready and not resend_api_key and not brevo_api_key and not smtp_configured:
         if settings.DEBUG:
             code = str(secrets.randbelow(900000) + 100000)
             PasswordResetCode.objects.create(user=user, code=code)
@@ -856,9 +1283,34 @@ def forgot_password(request):
         "Код действителен 10 минут.\n"
         "Если вы не запрашивали вход — проигнорируйте это письмо."
     )
-    provider = "Gmail API" if gmail_api_ready else "Brevo" if brevo_api_key else "SMTP"
+    provider = (
+        "Resend" if resend_api_key
+        else "Gmail API" if gmail_api_ready
+        else "Brevo" if brevo_api_key
+        else "SMTP"
+    )
     try:
-        if gmail_api_ready:
+        if resend_api_key:
+            payload = {
+                "from": settings.DEFAULT_FROM_EMAIL,
+                "to": [user.email],
+                "subject": "VELVET & VOID — код для входа",
+                "text": message,
+            }
+            req = urllib.request.Request(
+                "https://api.resend.com/emails",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {resend_api_key}",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=settings.EMAIL_TIMEOUT) as response:
+                response.read()
+                if response.status != 200:
+                    raise RuntimeError(f"Resend returned HTTP {response.status}.")
+        elif gmail_api_ready:
             send_gmail_api_email(
                 recipient=user.email,
                 subject="VELVET & VOID — код для входа",

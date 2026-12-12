@@ -17,6 +17,15 @@ from .models import Booking, Order, PasswordResetCode, Product, Review, Subscrib
 from .views import _ipv4_create_connection, notify_telegram
 
 
+@override_settings(
+    RESEND_API_KEY="",
+    BREVO_API_KEY="",
+    EMAIL_HOST_USER="",
+    EMAIL_HOST_PASSWORD="",
+    GMAIL_API_CLIENT_ID="",
+    GMAIL_API_CLIENT_SECRET="",
+    GMAIL_API_REFRESH_TOKEN="",
+)
 class StoreApiTests(APITestCase):
     def setUp(self):
         self.product = Product.objects.create(
@@ -27,6 +36,8 @@ class StoreApiTests(APITestCase):
             price=7800,
             image="https://example.com/coat.jpg",
             sizes=["XS", "S", "M", "L"],
+            stock={"XS": 5, "S": 5, "M": 5, "L": 5},
+            availability_status=Product.Availability.AVAILABLE,
             rating=0,
             reviews_count=0,
         )
@@ -39,6 +50,7 @@ class StoreApiTests(APITestCase):
         GMAIL_API_CLIENT_ID="",
         GMAIL_API_CLIENT_SECRET="",
         GMAIL_API_REFRESH_TOKEN="",
+        RESEND_API_KEY="",
     )
     def test_forgot_password_emails_six_digit_code_to_superuser(self):
         admin = User.objects.create_superuser(
@@ -82,6 +94,7 @@ class StoreApiTests(APITestCase):
         GMAIL_API_CLIENT_ID="",
         GMAIL_API_CLIENT_SECRET="",
         GMAIL_API_REFRESH_TOKEN="",
+        RESEND_API_KEY="",
     )
     def test_forgot_password_prefers_configured_gmail_smtp(self):
         admin = User.objects.create_superuser(
@@ -104,9 +117,51 @@ class StoreApiTests(APITestCase):
 
     @override_settings(
         BREVO_API_KEY="test-brevo-key",
+        DEFAULT_FROM_EMAIL="noreply@example.com",
+        EMAIL_HOST_PASSWORD="test app password",
+        EMAIL_HOST_USER="admin@example.com",
+        GMAIL_API_CLIENT_ID="test-client-id",
+        GMAIL_API_CLIENT_SECRET="test-client-secret",
+        GMAIL_API_REFRESH_TOKEN="test-refresh-token",
+        RESEND_API_KEY="test-resend-key",
+    )
+    def test_forgot_password_prefers_resend_when_configured(self):
+        admin = User.objects.create_superuser(
+            "admin@example.com",
+            "Strong-password-123",
+        )
+        response_context = MagicMock()
+        response_context.__enter__.return_value = response_context
+        response_context.status = 200
+        response_context.read.return_value = b'{"id":"sent-message"}'
+        with patch(
+            "store.views.urllib.request.urlopen",
+            return_value=response_context,
+        ) as send:
+            response = self.client.post(
+                "/api/auth/forgot",
+                {"email": admin.email},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"sent": True})
+        self.assertEqual(send.call_count, 1)
+        request = send.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.resend.com/emails")
+        self.assertEqual(request.get_header("Authorization"), "Bearer test-resend-key")
+        payload = json.loads(request.data.decode("utf-8"))
+        reset_code = PasswordResetCode.objects.get(user=admin)
+        self.assertEqual(payload["from"], "noreply@example.com")
+        self.assertEqual(payload["to"], [admin.email])
+        self.assertIn(reset_code.code, payload["text"])
+
+    @override_settings(
+        BREVO_API_KEY="test-brevo-key",
         DEFAULT_FROM_EMAIL="admin@example.com",
         EMAIL_HOST_PASSWORD="test app password",
         EMAIL_HOST_USER="admin@example.com",
+        RESEND_API_KEY="",
     )
     def test_forgot_password_prefers_brevo_over_smtp_when_configured(self):
         admin = User.objects.create_superuser(
@@ -141,6 +196,7 @@ class StoreApiTests(APITestCase):
         GMAIL_API_CLIENT_ID="test-client-id",
         GMAIL_API_CLIENT_SECRET="test-client-secret",
         GMAIL_API_REFRESH_TOKEN="test-refresh-token",
+        RESEND_API_KEY="",
     )
     def test_forgot_password_uses_gmail_api_before_smtp_or_brevo(self):
         admin = User.objects.create_superuser(
@@ -189,6 +245,7 @@ class StoreApiTests(APITestCase):
         DEBUG=False,
         EMAIL_HOST_PASSWORD="",
         EMAIL_HOST_USER="",
+        RESEND_API_KEY="",
     )
     def test_forgot_password_does_not_expose_code_without_email_in_production(self):
         admin = User.objects.create_superuser(
@@ -212,6 +269,7 @@ class StoreApiTests(APITestCase):
         GMAIL_API_CLIENT_ID="test-client-id",
         GMAIL_API_CLIENT_SECRET="test-client-secret",
         GMAIL_API_REFRESH_TOKEN="test-refresh-token",
+        RESEND_API_KEY="",
     )
     def test_config_reports_backend_ready_without_exposing_secrets(self):
         response = self.client.get("/api/config")
@@ -220,6 +278,22 @@ class StoreApiTests(APITestCase):
         self.assertTrue(response.data["configured"])
         self.assertTrue(response.data["emailConfigured"])
         self.assertNotIn("TELEGRAM_BOT_TOKEN", response.data)
+
+    @override_settings(
+        BREVO_API_KEY="",
+        EMAIL_HOST_PASSWORD="",
+        EMAIL_HOST_USER="",
+        GMAIL_API_CLIENT_ID="",
+        GMAIL_API_CLIENT_SECRET="",
+        GMAIL_API_REFRESH_TOKEN="",
+        RESEND_API_KEY="test-resend-key",
+    )
+    def test_config_reports_email_ready_with_resend_without_exposing_secrets(self):
+        response = self.client.get("/api/config")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["emailConfigured"])
+        self.assertNotIn("RESEND_API_KEY", response.data)
 
     def test_deployed_frontend_origin_is_allowed_by_cors(self):
         response = self.client.get(
@@ -318,6 +392,192 @@ class StoreApiTests(APITestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(Order.objects.count(), 0)
+
+    def test_order_cannot_exceed_available_inventory(self):
+        response = self.client.post("/api/orders", {
+            "customer": "Test Customer",
+            "email": "customer@example.com",
+            "phone": "+996 555 000 000",
+            "address": "Bishkek",
+            "delivery": "courier",
+            "payment": "cash",
+            "items": [{"id": self.product.pk, "size": "M", "quantity": 6}],
+        }, format="json")
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(Order.objects.count(), 0)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock["M"], 5)
+
+    def test_order_rejects_zero_stock_and_non_available_products(self):
+        order_data = {
+            "customer": "Test Customer",
+            "email": "customer@example.com",
+            "phone": "+996 555 000 000",
+            "address": "Bishkek",
+            "delivery": "courier",
+            "payment": "cash",
+            "items": [{"id": self.product.pk, "size": "M", "quantity": 1}],
+        }
+        cases = [
+            (Product.Availability.AVAILABLE, 0),
+            (Product.Availability.IN_TRANSIT, 5),
+            (Product.Availability.UNAVAILABLE, 5),
+        ]
+        for availability, quantity in cases:
+            with self.subTest(availability=availability, quantity=quantity):
+                self.product.stock = {"XS": 5, "S": 5, "M": quantity, "L": 5}
+                self.product.availability_status = availability
+                self.product.save(update_fields=["stock", "availability_status"])
+                response = self.client.post("/api/orders", order_data, format="json")
+                self.assertEqual(response.status_code, 409)
+                self.assertEqual(Order.objects.count(), 0)
+
+    def test_cancelling_order_restores_inventory_once(self):
+        order_response = self.client.post("/api/orders", {
+            "customer": "Test Customer",
+            "email": "customer@example.com",
+            "phone": "+996 555 000 000",
+            "address": "Bishkek",
+            "delivery": "courier",
+            "payment": "cash",
+            "items": [{"id": self.product.pk, "size": "M", "quantity": 2}],
+        }, format="json")
+        self.assertEqual(order_response.status_code, 201)
+        order = Order.objects.get()
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock["M"], 3)
+
+        admin = User.objects.create_superuser("admin@example.com", "Strong-password-123")
+        token = RefreshToken.for_user(admin).access_token
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+        endpoint = f"/api/admin/orders/{order.pk}/"
+        first_cancel = self.client.patch(endpoint, {"status": "cancelled"}, format="json")
+        second_cancel = self.client.patch(endpoint, {"status": "cancelled"}, format="json")
+
+        self.assertEqual(first_cancel.status_code, 200)
+        self.assertEqual(second_cancel.status_code, 200)
+        self.product.refresh_from_db()
+        order.refresh_from_db()
+        self.assertEqual(self.product.stock["M"], 5)
+        self.assertTrue(order.stock_released)
+
+    @override_settings(
+        STRIPE_ENABLED=False,
+        STRIPE_SECRET_KEY="",
+        STRIPE_WEBHOOK_SECRET="",
+        STRIPE_LIVE_PAYMENTS_ENABLED=False,
+        STRIPE_CURRENCY="kgs",
+    )
+    def test_stripe_checkout_is_rejected_when_disabled(self):
+        response = self.client.post("/api/orders", {
+            "customer": "Test Customer",
+            "email": "customer@example.com",
+            "phone": "+996 555 000 000",
+            "address": "Bishkek",
+            "delivery": "courier",
+            "payment": "stripe",
+            "items": [{"id": self.product.pk, "size": "M", "quantity": 1}],
+        }, format="json")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(Order.objects.count(), 0)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock["M"], 5)
+
+    @override_settings(
+        STRIPE_ENABLED=True,
+        STRIPE_SECRET_KEY="sk_test_example",
+        STRIPE_WEBHOOK_SECRET="whsec_example",
+        STRIPE_LIVE_PAYMENTS_ENABLED=False,
+        STRIPE_CURRENCY="usd",
+    )
+    def test_stripe_webhook_rejects_invalid_signature(self):
+        with patch("store.views.stripe.Webhook.construct_event", side_effect=ValueError):
+            response = self.client.post(
+                "/api/payments/stripe/webhook",
+                data="{}",
+                content_type="application/json",
+                HTTP_STRIPE_SIGNATURE="invalid-signature",
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Order.objects.count(), 0)
+
+    @override_settings(
+        STRIPE_ENABLED=True,
+        STRIPE_SECRET_KEY="sk_test_example",
+        STRIPE_WEBHOOK_SECRET="whsec_example",
+        STRIPE_LIVE_PAYMENTS_ENABLED=False,
+        STRIPE_CURRENCY="usd",
+    )
+    def test_stripe_payment_webhook_is_idempotent(self):
+        session = MagicMock(id="cs_test_example", url="https://checkout.stripe.com/test")
+        with patch("store.views.stripe.checkout.Session.create", return_value=session):
+            response = self.client.post("/api/orders", {
+                "customer": "Test Customer",
+                "email": "customer@example.com",
+                "phone": "+996 555 000 000",
+                "address": "Bishkek",
+                "delivery": "courier",
+                "payment": "stripe",
+                "items": [{"id": self.product.pk, "size": "M", "quantity": 1}],
+            }, format="json")
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["checkoutUrl"], session.url)
+        order = Order.objects.get()
+        event = {
+            "type": "checkout.session.completed",
+            "data": {"object": {
+                "metadata": {"order_id": str(order.pk)},
+                "client_reference_id": str(order.pk),
+                "payment_status": "paid",
+                "payment_intent": "pi_test_example",
+            }},
+        }
+        expired_event = {
+            "type": "checkout.session.expired",
+            "data": {"object": {
+                "metadata": {"order_id": str(order.pk)},
+                "client_reference_id": str(order.pk),
+            }},
+        }
+        with (
+            patch(
+                "store.views.stripe.Webhook.construct_event",
+                side_effect=[event, event, expired_event],
+            ),
+            patch("store.views.send_store_email", return_value={"configured": True, "sent": True}) as send_email,
+        ):
+            first = self.client.post(
+                "/api/payments/stripe/webhook",
+                data="{}",
+                content_type="application/json",
+                HTTP_STRIPE_SIGNATURE="test-signature",
+            )
+            second = self.client.post(
+                "/api/payments/stripe/webhook",
+                data="{}",
+                content_type="application/json",
+                HTTP_STRIPE_SIGNATURE="test-signature",
+            )
+            late_expiration = self.client.post(
+                "/api/payments/stripe/webhook",
+                data="{}",
+                content_type="application/json",
+                HTTP_STRIPE_SIGNATURE="test-signature",
+            )
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(late_expiration.status_code, 200)
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, Order.PaymentStatus.PAID)
+        self.assertEqual(order.stripe_payment_intent_id, "pi_test_example")
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock["M"], 4)
+        send_email.assert_called_once()
 
     def test_private_admin_endpoint_rejects_regular_user(self):
         user = User.objects.create_user("customer@example.com", "Strong-password-123")
