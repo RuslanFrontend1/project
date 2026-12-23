@@ -1,14 +1,14 @@
-# Публикация магазина на Cloudflare Pages
+# Публикация магазина на Cloudflare Workers
 
 API и база остаются на Render. Публикация фронтенда не переносит данные или секреты. Адрес API задаётся в `frontend/public/config.js`.
 
 ## Подключение GitHub
 
-1. В Cloudflare откройте **Workers & Pages → Create application → Pages → Connect to Git**. Подключите GitHub и разрешите доступ к репозиторию `RuslanFrontend1/project`.
-2. Выберите ветку `master`, корневую папку `frontend`, команду сборки `npm run build` и папку результата `dist`. При необходимости задайте переменную `NODE_VERSION` со значением `22`.
-3. Запустите публикацию и скопируйте выданный адрес `https://….pages.dev`. Не вводите секреты Render в настройки Pages.
+1. В Cloudflare откройте **Workers & Pages → Create application → From Git repository → Connect GitHub**. Подключите GitHub и разрешите доступ к репозиторию `RuslanFrontend1/project`.
+2. Назовите Worker `velvet-void`. Выберите ветку `master`, корневую папку `frontend`, команду сборки `npm run build` и команду публикации `npx wrangler deploy`. При необходимости задайте переменную `NODE_VERSION` со значением `22`.
+3. Запустите публикацию и скопируйте выданный адрес `https://….workers.dev`. Не вводите секреты Render в настройки Cloudflare.
 
-Cloudflare Pages обслуживает маршруты React через `index.html` и отдельную админку по `/admin`. После подключения новые коммиты в `master` запускают сборку автоматически.
+Cloudflare Workers обслуживает маршруты React через `index.html` и отдельную админку по `/admin`. После подключения новые коммиты в `master` запускают сборку автоматически. Используйте бесплатный тариф Workers Free.
 
 ## Подключение API
 
