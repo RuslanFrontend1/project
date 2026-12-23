@@ -386,6 +386,7 @@ def _send_email_with_provider(provider, recipient, subject, body):
         payload = {"sender": {"email": settings.DEFAULT_FROM_EMAIL, "name": "VELVET & VOID"},
                    "to": [{"email": recipient}], "subject": subject, "textContent": body}
     headers["Content-Type"] = "application/json"
+    headers["User-Agent"] = "VelvetAndVoid/1.0"
     req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
                                  headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=settings.EMAIL_TIMEOUT) as response:
