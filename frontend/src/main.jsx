@@ -1,5 +1,8 @@
 import "../style.css";
 import "./product-page.css";
+import "./storefront-polish.css";
+import { mountMaterialGallery } from "./material-gallery.js";
+import { startWebVitals } from "./web-vitals.js";
 import "../components/components.css";
 import { mountLegalPage, mountStorefrontViews } from "./react-views.jsx";
 
@@ -18,6 +21,8 @@ const legalRoutes = {
   "/privacy": "privacy",
 };
 document.body.classList.add(legalRoutes[currentPath] ? "page-legal" : `page-${pageRoutes[currentPath] || "home"}`);
+const copyright = document.querySelector(".footer-meta > span:first-child");
+if (copyright) copyright.textContent = `© ${new Date().getFullYear()} VELVET & VOID`;
 
 document.querySelectorAll(".main-nav a").forEach((link) => {
   const linkPath = new URL(link.href).pathname.replace(/\/+$/, "");
@@ -27,5 +32,7 @@ document.querySelectorAll(".main-nav a").forEach((link) => {
 });
 
 mountStorefrontViews();
+if (currentPath === "/") mountMaterialGallery();
+startWebVitals();
 if (legalRoutes[currentPath]) mountLegalPage(legalRoutes[currentPath]);
 await import("../app.js");

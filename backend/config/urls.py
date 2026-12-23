@@ -1,4 +1,5 @@
 from django.urls import include, path, re_path
+from store.metrics import web_vitals
 from store.views import (
     config,
     health,
@@ -24,6 +25,7 @@ from store.views import (
 )
 
 api_urlpatterns = [
+    path("metrics/web-vitals", web_vitals),
     path("config", config),
     path("health", health),
     path("products", products),
