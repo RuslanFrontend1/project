@@ -198,8 +198,12 @@ def send_gmail_api_email(recipient, subject, body):
         headers={"Content-Type": "application/x-www-form-urlencoded"},
         method="POST",
     )
-    with urllib.request.urlopen(token_request, timeout=settings.EMAIL_TIMEOUT) as response:
-        token_data = json.loads(response.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(token_request, timeout=settings.EMAIL_TIMEOUT) as response:
+            token_data = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        error.email_stage = "OAuth token refresh"
+        raise
     access_token = token_data.get("access_token")
     if not isinstance(access_token, str) or not access_token:
         raise RuntimeError("Google OAuth response did not contain an access token.")
@@ -390,6 +394,27 @@ def _send_email_with_provider(provider, recipient, subject, body):
             raise RuntimeError(f"{provider} returned an unexpected status.")
 
 
+def _email_error_code(error):
+    # Provider messages can contain addresses or credentials. Log only known codes.
+    allowed = {
+        "invalid_grant", "invalid_client", "invalid_request", "invalid_scope",
+        "unauthorized_client", "access_denied", "invalid_api_key", "restricted_api_key",
+        "validation_error", "missing_required_field", "invalid_from_address",
+        "domain_not_verified", "rate_limit_exceeded", "unauthorized", "forbidden",
+        "invalid_parameter", "not_found", "application_error",
+    }
+    try:
+        payload = json.loads(error.read(8192).decode("utf-8", "replace"))
+        if isinstance(payload, dict):
+            for field in ("error", "name", "code"):
+                value = payload.get(field)
+                if isinstance(value, str) and value in allowed:
+                    return value
+    except (ValueError, OSError, http.client.HTTPException):
+        pass
+    return "unavailable"
+
+
 def send_store_email(recipient, subject, body):
     providers = list(_email_providers())
     for provider in providers:
@@ -397,7 +422,9 @@ def send_store_email(recipient, subject, body):
             _send_email_with_provider(provider, recipient, subject, body)
             return {"configured": True, "sent": True}
         except urllib.error.HTTPError as error:
-            logger.warning("Email provider %s returned HTTP %s.", provider, error.code)
+            logger.warning("Email provider %s returned HTTP %s at %s (code %s).",
+                           provider, error.code, getattr(error, "email_stage", "send"),
+                           _email_error_code(error))
             # Only retry explicit rejections; timeouts and server errors may
             # mean the previous provider already accepted the message.
             if not 400 <= error.code < 500 or error.code == 408:
