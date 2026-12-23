@@ -23,7 +23,6 @@ export default defineConfig({
       input: {
         storefront: "index.html",
         admin: "admin.html",
-        adminShell: "admin/index.html",
       },
     },
   },

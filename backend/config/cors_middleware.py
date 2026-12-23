@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.utils.cache import patch_vary_headers
 from django.utils.deprecation import MiddlewareMixin
 
 
@@ -9,6 +10,7 @@ class SimpleCORSMiddleware(MiddlewareMixin):
         origin = request.headers.get("Origin", "")
         allowed_origins = getattr(settings, "CORS_ALLOWED_ORIGINS", [])
         allow_all = getattr(settings, "CORS_ALLOW_ALL_ORIGINS", False)
+        patch_vary_headers(response, ("Origin",))
 
         if origin in allowed_origins or allow_all:
             response["Access-Control-Allow-Origin"] = origin if origin in allowed_origins else "*"

@@ -106,7 +106,11 @@ STORAGES = {
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 FRONTEND_ORIGINS = sorted(
-    set(env_origins("FRONTEND_ORIGINS") + ["https://project-jz5q.netlify.app"])
+    set(
+        env_origins("FRONTEND_ORIGINS")
+        + env_origins("FRONTEND_BASE_URL")
+        + ["https://project-jz5q.netlify.app"]
+    )
 )
 CORS_ALLOWED_ORIGINS = FRONTEND_ORIGINS
 CSRF_TRUSTED_ORIGINS = FRONTEND_ORIGINS

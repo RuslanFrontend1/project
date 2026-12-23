@@ -2,7 +2,7 @@
 
 Магазин разделён на независимые части:
 
-- `frontend/` — React-магазин на Vite и отдельная HTML-админка, размещаемые на Netlify.
+- `frontend/` — React-магазин на Vite и отдельная HTML-админка. Для переноса на Cloudflare Pages см. [инструкцию](CLOUDFLARE.md). Конфигурация Netlify сохранена.
 - `backend/` — Django REST API и PostgreSQL, размещаемые на Render.
 
 Фронтенд вызывает Django API по адресу из `frontend/public/config.js`. Секреты хранятся только в локальном `backend/.env` или в настройках окружения Render.
