@@ -205,7 +205,8 @@ def send_gmail_api_email(recipient, subject, body):
         raise RuntimeError("Google OAuth response did not contain an access token.")
 
     email_message = EmailMessage()
-    email_message["From"] = settings.DEFAULT_FROM_EMAIL
+    # Gmail sends as the OAuth account unless an authorized alias is configured.
+    email_message["From"] = settings.EMAIL_HOST_USER
     email_message["To"] = recipient
     email_message["Subject"] = subject
     email_message.set_content(body)
@@ -348,87 +349,67 @@ def email_service_configured():
     )
 
 
+def _email_providers():
+    if settings.RESEND_API_KEY:
+        yield "Resend"
+    if gmail_api_configured():
+        yield "Gmail API"
+    if settings.BREVO_API_KEY:
+        yield "Brevo"
+    if settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD:
+        yield "SMTP"
+
+
+def _send_email_with_provider(provider, recipient, subject, body):
+    if provider == "Gmail API":
+        send_gmail_api_email(recipient, subject, body)
+        return
+    if provider == "SMTP":
+        from django.core.mail import get_connection
+        connection = get_connection(timeout=settings.EMAIL_TIMEOUT)
+        if send_mail(subject, body, settings.EMAIL_HOST_USER, [recipient],
+                     connection=connection, fail_silently=False) != 1:
+            raise RuntimeError("SMTP did not accept the email.")
+        return
+    if provider == "Resend":
+        url = "https://api.resend.com/emails"
+        headers = {"Authorization": f"Bearer {settings.RESEND_API_KEY}"}
+        payload = {"from": settings.DEFAULT_FROM_EMAIL, "to": [recipient],
+                   "subject": subject, "text": body}
+    else:
+        url = "https://api.brevo.com/v3/smtp/email"
+        headers = {"api-key": settings.BREVO_API_KEY, "accept": "application/json"}
+        payload = {"sender": {"email": settings.DEFAULT_FROM_EMAIL, "name": "VELVET & VOID"},
+                   "to": [{"email": recipient}], "subject": subject, "textContent": body}
+    headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
+                                 headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=settings.EMAIL_TIMEOUT) as response:
+        response.read()
+        if response.status not in (200, 201, 202):
+            raise RuntimeError(f"{provider} returned an unexpected status.")
+
+
 def send_store_email(recipient, subject, body):
-    if not email_service_configured():
-        return {"configured": False, "sent": False}
-
-    resend_api_key = settings.RESEND_API_KEY.strip()
-    brevo_api_key = settings.BREVO_API_KEY.strip()
-    try:
-        if resend_api_key:
-            payload = {
-                "from": settings.DEFAULT_FROM_EMAIL,
-                "to": [recipient],
-                "subject": subject,
-                "text": body,
-            }
-            req = urllib.request.Request(
-                "https://api.resend.com/emails",
-                data=json.dumps(payload).encode("utf-8"),
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {resend_api_key}",
-                },
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=settings.EMAIL_TIMEOUT) as response:
-                response.read()
-                if response.status not in (200, 201):
-                    raise RuntimeError(f"Resend returned HTTP {response.status}.")
-        elif gmail_api_configured():
-            send_gmail_api_email(recipient, subject, body)
-        elif brevo_api_key:
-            payload = {
-                "sender": {
-                    "email": settings.DEFAULT_FROM_EMAIL,
-                    "name": "VELVET & VOID",
-                },
-                "to": [{"email": recipient}],
-                "subject": subject,
-                "textContent": body,
-            }
-            req = urllib.request.Request(
-                "https://api.brevo.com/v3/smtp/email",
-                data=json.dumps(payload).encode("utf-8"),
-                headers={
-                    "Content-Type": "application/json",
-                    "api-key": brevo_api_key,
-                    "accept": "application/json",
-                },
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=settings.EMAIL_TIMEOUT) as response:
-                response.read()
-                if response.status not in (200, 201):
-                    raise RuntimeError(f"Brevo returned HTTP {response.status}.")
-        else:
-            previous_timeout = socket.getdefaulttimeout()
-            socket.setdefaulttimeout(settings.EMAIL_TIMEOUT)
-            try:
-                sent_count = send_mail(
-                    subject=subject,
-                    message=body,
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[recipient],
-                    fail_silently=False,
-                )
-            finally:
-                socket.setdefaulttimeout(previous_timeout)
-            if sent_count != 1:
-                raise RuntimeError("SMTP did not accept the customer email.")
-    except (
-        urllib.error.URLError,
-        TimeoutError,
-        OSError,
-        ValueError,
-        RuntimeError,
-        smtplib.SMTPException,
-        http.client.HTTPException,
-    ):
-        logger.exception("Customer email delivery failed.")
-        return {"configured": True, "sent": False}
-
-    return {"configured": True, "sent": True}
+    providers = list(_email_providers())
+    for provider in providers:
+        try:
+            _send_email_with_provider(provider, recipient, subject, body)
+            return {"configured": True, "sent": True}
+        except urllib.error.HTTPError as error:
+            logger.warning("Email provider %s returned HTTP %s.", provider, error.code)
+            # Only retry explicit rejections; timeouts and server errors may
+            # mean the previous provider already accepted the message.
+            if not 400 <= error.code < 500 or error.code == 408:
+                break
+        except (smtplib.SMTPAuthenticationError, smtplib.SMTPSenderRefused,
+                smtplib.SMTPRecipientsRefused, smtplib.SMTPDataError):
+            logger.warning("Email provider %s rejected the message.", provider)
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError,
+                RuntimeError, smtplib.SMTPException, http.client.HTTPException):
+            logger.warning("Email provider %s failed before confirmation.", provider)
+            break
+    return {"configured": bool(providers), "sent": False}
 
 
 def stripe_is_configured():
@@ -1283,88 +1264,14 @@ def forgot_password(request):
         "Код действителен 10 минут.\n"
         "Если вы не запрашивали вход — проигнорируйте это письмо."
     )
-    provider = (
-        "Resend" if resend_api_key
-        else "Gmail API" if gmail_api_ready
-        else "Brevo" if brevo_api_key
-        else "SMTP"
-    )
-    try:
-        if resend_api_key:
-            payload = {
-                "from": settings.DEFAULT_FROM_EMAIL,
-                "to": [user.email],
-                "subject": "VELVET & VOID — код для входа",
-                "text": message,
-            }
-            req = urllib.request.Request(
-                "https://api.resend.com/emails",
-                data=json.dumps(payload).encode("utf-8"),
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {resend_api_key}",
-                },
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=settings.EMAIL_TIMEOUT) as response:
-                response.read()
-                if response.status != 200:
-                    raise RuntimeError(f"Resend returned HTTP {response.status}.")
-        elif gmail_api_ready:
-            send_gmail_api_email(
-                recipient=user.email,
-                subject="VELVET & VOID — код для входа",
-                body=message,
-            )
-        elif brevo_api_key:
-            payload = {
-                "sender": {
-                    "email": settings.DEFAULT_FROM_EMAIL,
-                    "name": "VELVET & VOID",
-                },
-                "to": [{"email": user.email}],
-                "subject": "VELVET & VOID — код для входа",
-                "textContent": message,
-            }
-            data = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(
-                "https://api.brevo.com/v3/smtp/email",
-                data=data,
-                headers={
-                    "Content-Type": "application/json",
-                    "api-key": brevo_api_key,
-                    "accept": "application/json",
-                },
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=settings.EMAIL_TIMEOUT) as response:
-                response.read()
-                if response.status not in (200, 201):
-                    raise RuntimeError(f"Brevo returned HTTP {response.status}.")
-        else:
-            prev_timeout = socket.getdefaulttimeout()
-            socket.setdefaulttimeout(settings.EMAIL_TIMEOUT)
-            try:
-                sent_count = send_mail(
-                    subject="VELVET & VOID — код для входа",
-                    message=message,
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[user.email],
-                    fail_silently=False,
-                )
-            finally:
-                socket.setdefaulttimeout(prev_timeout)
-            if sent_count != 1:
-                raise RuntimeError("SMTP did not accept the password reset email.")
-    except Exception:
+    delivery = send_store_email(user.email, "VELVET & VOID — код для входа", message)
+    if not delivery["sent"]:
         reset_code.used = True
         reset_code.save(update_fields=["used"])
-        logger.exception("Failed to send password reset email via %s.", provider)
         return api_error(
             "Не удалось отправить письмо. Попробуйте позже.",
             status.HTTP_503_SERVICE_UNAVAILABLE,
         )
-
     return Response({"sent": True})
 
 
