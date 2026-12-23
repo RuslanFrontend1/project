@@ -585,6 +585,27 @@ def products(request):
             return api_error("Product category is invalid.")
         queryset = queryset.filter(category=category)
 
+    size = request.query_params.get("size", "").upper()
+    available = request.query_params.get("available", "")
+    max_price = request.query_params.get("maxPrice", "")
+    if size and size not in VALID_SIZES:
+        return api_error("Product size is invalid.")
+    if available not in ("", "1"):
+        return api_error("Availability filter is invalid.")
+    if max_price:
+        if not re.fullmatch(r"[0-9]{1,9}", max_price) or int(max_price) < 1:
+            return api_error("Maximum price is invalid.")
+        queryset = queryset.filter(price__lte=int(max_price))
+    if size or available:
+        queryset = queryset.filter(availability_status=Product.Availability.AVAILABLE)
+        if size:
+            queryset = queryset.filter(**{f"stock__{size}__gt": 0})
+        else:
+            stock_filter = Q()
+            for valid_size in VALID_SIZES:
+                stock_filter |= Q(**{f"stock__{valid_size}__gt": 0})
+            queryset = queryset.filter(stock_filter)
+
     search = request.query_params.get("search", "").strip()[:100]
     if search:
         query = Q()
@@ -622,15 +643,18 @@ def products(request):
     })
 
 
-@api_view(["PATCH", "DELETE"])
-@permission_classes([IsAuthenticated])
+@api_view(["GET", "PATCH", "DELETE"])
+@permission_classes([AllowAny])
 def product_detail(request, product_id):
-    if not require_admin(request):
+    if request.method != "GET" and not require_admin(request):
         return api_error("Administrator access is required.", status.HTTP_403_FORBIDDEN)
     try:
         product = Product.objects.get(pk=product_id)
     except Product.DoesNotExist as error:
         raise Http404("Product not found.") from error
+
+    if request.method == "GET":
+        return Response(product_payload(product))
 
     if request.method == "DELETE":
         product.delete()
@@ -1311,24 +1335,24 @@ def forgot_password_verify(request):
     code = str(request.data.get("code", "")).strip()
     if not valid_email(email) or not re.fullmatch(r"\d{6}", code):
         return api_error("Invalid email or code.")
-    try:
-        user = User.objects.get(email__iexact=email, is_active=True)
-    except User.DoesNotExist:
-        return api_error("Invalid email or code.", status.HTTP_401_UNAUTHORIZED)
-
     cutoff = timezone.now() - timedelta(minutes=10)
-    reset = (
-        PasswordResetCode.objects
-        .filter(user=user, code=code, used=False, created_at__gte=cutoff)
-        .order_by("-created_at")
-        .first()
-    )
-    if not reset:
-        return api_error("Invalid or expired code.", status.HTTP_401_UNAUTHORIZED)
-
-    reset.used = True
-    reset.save(update_fields=["used"])
-    # Invalidate all other unused codes for this user
-    PasswordResetCode.objects.filter(user=user, used=False).update(used=True)
+    with transaction.atomic():
+        try:
+            user = User.objects.select_for_update().get(email__iexact=email, is_active=True)
+        except User.DoesNotExist:
+            return api_error("Invalid email or code.", status.HTTP_401_UNAUTHORIZED)
+        if not (user.is_staff or user.is_superuser):
+            return api_error("Invalid email or code.", status.HTTP_401_UNAUTHORIZED)
+        reset = (PasswordResetCode.objects.filter(user=user, created_at__gte=cutoff)
+                 .order_by("-created_at", "-pk").first())
+        if not reset or reset.used or reset.failed_attempts >= 5:
+            return api_error("Invalid or expired code.", status.HTTP_401_UNAUTHORIZED)
+        if not secrets.compare_digest(reset.code, code):
+            reset.failed_attempts += 1
+            reset.save(update_fields=["failed_attempts"])
+            return api_error("Invalid or expired code.", status.HTTP_401_UNAUTHORIZED)
+        reset.used = True
+        reset.save(update_fields=["used"])
+        PasswordResetCode.objects.filter(user=user, used=False).update(used=True)
 
     return Response(token_payload(user))

@@ -38,6 +38,14 @@ import catalogProducts from "../backend/store/data/products.json";
   const parseTheme=value=>{if(value==="light"||value==="dark")return value;try{return JSON.parse(value)==="light"?"light":"dark";}catch{return "dark";}};
   const readTheme=()=>{try{return parseTheme(localStorage.getItem(STORAGE.theme));}catch{return "dark";}};
   const state={products:read(STORAGE.products,seedProducts),cart:read(STORAGE.cart,[]),wishlist:read(STORAGE.wishlist,[]),theme:readTheme(),lang:read(STORAGE.language,"ru"),user:backendMode?null:read(STORAGE.user,null),orders:read(STORAGE.orders,[]),reviews:read(STORAGE.reviews,{}),category:"all",search:"",favoritesOnly:false,sort:"newest",detailId:null,selectedSize:"",adminEditingProductId:null};
+  Object.assign(state,{sizeFilter:"",priceFilter:"",availableFilter:false});
+  const productCache=new Map();
+  const filterCopy={
+    ru:{size:"Размер в наличии",price:"Цена до",any:"Любой",available:"Только в наличии"},
+    en:{size:"Size in stock",price:"Maximum price",any:"Any",available:"In stock only"},
+    kg:{size:"Бар өлчөм",price:"Эң жогорку баа",any:"Каалаган",available:"Бар болгондор гана"},
+    kz:{size:"Қолдағы өлшем",price:"Ең жоғары баға",any:"Кез келген",available:"Тек қолда барлар"}
+  };
   if(!Array.isArray(state.products)||!state.products.length)state.products=seedProducts;
   if(localStorage.getItem("vv-catalog-version")!=="2"){
     const storedIds=new Set(state.products.map(product=>product.id));
@@ -87,12 +95,16 @@ import catalogProducts from "../backend/store/data/products.json";
     if(!runtime.configured)return;
     const page=reset?1:runtime.page+1;
     const params=new URLSearchParams({page:String(page),pageSize:"24",search:state.search,category:state.category,sort:state.sort});
+    if(state.sizeFilter)params.set("size",state.sizeFilter);
+    if(state.priceFilter)params.set("maxPrice",state.priceFilter);
+    if(state.availableFilter)params.set("available","1");
     const previousProducts=state.products;
     if(reset)window.VVReact.renderProductSkeletons(6);
     try{
       const data=await apiRequest(`products?${params}`);
       if(!isCurrent())return;
       const incoming=Array.isArray(data.products)?data.products:[];
+      incoming.forEach(product=>productCache.set(product.id,product));
       state.products=reset?incoming:[...state.products,...incoming.filter(item=>!state.products.some(existing=>existing.id===item.id))];
       runtime.page=data.page||page;runtime.pages=data.pages||1;
       renderCatalog();
@@ -129,10 +141,15 @@ import catalogProducts from "../backend/store/data/products.json";
       const oauth=$("#oauthActions");oauth.classList.toggle("hidden",!runtime.oauthProviders.length);
       $$(".oauth-provider").forEach(link=>link.classList.toggle("hidden",!runtime.oauthProviders.includes(link.dataset.oauthProvider)));
       const imageUpload=$('input[name="imageFile"]');imageUpload.closest("label").classList.toggle("hidden",!runtime.cloudinaryCloudName||!runtime.cloudinaryUploadPreset);
+      await Promise.allSettled([...new Set([...state.cart.map(item=>item.id),...state.wishlist])]
+        .filter(id=>!productCache.has(id))
+        .map(async id=>{const product=await apiRequest("products/"+encodeURIComponent(id));productCache.set(id,product);}));
+      renderCart();renderWishlist();
       await loadRemoteProducts();
       let reviewError="";
       try{const reviews=await apiRequest("reviews");runtime.apiReviews=Array.isArray(reviews)?reviews:[];}
       catch(error){reviewError=`Отзывы временно недоступны: ${error.message}`;console.error("Review loading failed",error);}
+      await initializeProductPage();
       renderCustomerReviews();renderUserState();setAppStatus(reviewError,reviewError?"error":"");
       if(location.pathname.replace(/\/+$/,"")==="/admin"||new URLSearchParams(location.search).has("admin")){if(state.user?.role==="admin")showAdmin();else openAuth(true);}
     }catch(error){runtime.configured=false;setBackendAvailability(false);state.products=seedProducts;renderCatalog();const message=localDevelopment?"Локальный сервер недоступен. Запустите Django командой python manage.py runserver 8000 из папки backend.":"Не удалось подключиться к серверу.";setAppStatus(`${message} (${error.message}) Каталог показан в демонстрационном режиме; оформление заказов и отправка форм недоступны.`,"error");}
@@ -183,7 +200,7 @@ import catalogProducts from "../backend/store/data/products.json";
   }
   const safe=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   const productText=(product,field)=>typeof product[field]==="object"?(product[field][state.lang]||product[field].ru||""):product[field];
-  const getProduct=id=>state.products.find(product=>product.id===id);
+  const getProduct=id=>state.products.find(product=>product.id===id)||productCache.get(id);
   const formatPrice=price=>`${money.format(Number(price)||0)} сом`;
   const delay=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
   const fallbackImage="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=70";
@@ -234,6 +251,8 @@ import catalogProducts from "../backend/store/data/products.json";
     $$("[data-policy-label]").forEach(node=>node.textContent=labels[node.dataset.policyLabel]||node.dataset.policyLabel);
   }
   function applyLanguage(){
+    const labels=filterCopy[state.lang]||filterCopy.ru;
+    $$("[data-filter-i18n]").forEach(node=>node.textContent=labels[node.dataset.filterI18n]);
     document.documentElement.lang=state.lang;$("#languageSelect").value=state.lang;
     $("#sortSelect").value=state.sort;
     $("#loadMoreProducts").textContent=({ru:"Загрузить ещё",en:"Load more",kg:"Дагы жүктөө",kz:"Тағы жүктеу"})[state.lang];
@@ -278,6 +297,12 @@ import catalogProducts from "../backend/store/data/products.json";
     const query=state.search.trim().toLocaleLowerCase();
     let list=state.products.filter(product=>{
       if(state.category!=="all"&&product.category!==state.category)return false;
+      if(state.priceFilter&&product.price>Number(state.priceFilter))return false;
+      if(state.sizeFilter||state.availableFilter){
+        if(product.availability_status!=="available")return false;
+        if(state.sizeFilter&&!(Number(product.stock?.[state.sizeFilter])>0))return false;
+        if(state.availableFilter&&!Object.values(product.stock||{}).some(value=>Number(value)>0))return false;
+      }
       if(state.favoritesOnly&&!state.wishlist.includes(product.id))return false;
       if(!query)return true;
       const searchable=[productText(product,"name"),productText(product,"description"),product.category,...Object.values(product.name||{}),...Object.values(product.description||{})].join(" ").toLocaleLowerCase();
@@ -304,6 +329,10 @@ import catalogProducts from "../backend/store/data/products.json";
     const activeFilters=[];
     if(state.category!=="all")activeFilters.push({key:"category",label:t(state.category)});
     if(state.search.trim())activeFilters.push({key:"search",label:`${t("searchPlaceholder")}: ${state.search.trim()}`});
+    const filterLabels=filterCopy[state.lang]||filterCopy.ru;
+    if(state.sizeFilter)activeFilters.push({key:"size",label:filterLabels.size+": "+state.sizeFilter});
+    if(state.priceFilter)activeFilters.push({key:"price",label:filterLabels.price+": "+formatPrice(Number(state.priceFilter))});
+    if(state.availableFilter)activeFilters.push({key:"available",label:filterLabels.available});
     if(state.favoritesOnly)activeFilters.push({key:"favorites",label:t("favoritesOnly")});
     if(state.sort!=="newest")activeFilters.push({key:"sort",label:t(({ "price-low":"sortPriceLow","price-high":"sortPriceHigh",popular:"sortPopular" })[state.sort])});
     $("#activeFilters").innerHTML=activeFilters.map(filter=>`<button class="filter-chip" type="button" data-action="clear-filter" data-filter="${filter.key}" aria-label="${safe(t("remove"))}: ${safe(filter.label)}"><span>${safe(filter.label)}</span><span aria-hidden="true">×</span></button>`).join("")+(activeFilters.length?`<button class="filter-reset" type="button" data-action="clear-filter" data-filter="all">${safe(t("resetFilters"))}</button>`:"");
@@ -314,6 +343,10 @@ import catalogProducts from "../backend/store/data/products.json";
   function refreshCatalog(){
     if(backendMode&&runtime.configured)loadRemoteProducts().catch(error=>toast(`Не удалось обновить каталог: ${error.message}`,"error"));
     else renderCatalog();
+  function resetExtraFilters(){
+    state.sizeFilter="";state.priceFilter="";state.availableFilter=false;
+    $("#sizeFilter").value="";$("#priceFilter").value="";$("#availableFilter").checked=false;
+  }
   }
   function renderCustomerReviews(){
     const localEntries=Object.entries(state.reviews).flatMap(([productId,reviews])=>
@@ -381,6 +414,52 @@ import catalogProducts from "../backend/store/data/products.json";
     }).join("");
     const selectedStock=Number(stock[state.selectedSize])||0;
     const canAdd=availability==="available"&&state.selectedSize&&selectedStock>0;
+    if(document.body.classList.contains("page-product")){
+      const heading=$(".product-detail-copy h2",$("#productDetail"));
+      if(heading){
+        const title=document.createElement("h1");
+        title.textContent=heading.textContent;
+        heading.replaceWith(title);
+      }
+    }
+  }
+  async function initializeProductPage(){
+    const match=location.pathname.match(/^\/product\/([A-Za-z0-9_-]+)\/?$/);
+    if(!match)return;
+    const id=match[1];
+    const page=document.createElement("section");
+    page.className="product-page";
+    const back=document.createElement("a");
+    back.className="product-page-back";
+    back.href="/collection";
+    back.textContent=({ru:"← К коллекции",en:"← Back to collection",kg:"← Коллекцияга",kz:"← Топтамаға"})[state.lang]||"← К коллекции";
+    page.append(back);
+    try{
+      let product=getProduct(id);
+      if(!product&&backendMode&&runtime.configured){
+        product=await apiRequest("products/"+encodeURIComponent(id));
+        state.products.push(product);
+      }
+      if(!product)throw new Error("Товар не найден.");
+      document.body.classList.add("page-product");
+      page.append($("#productDetail"));
+      $("main").append(page);
+      state.detailId=id;state.selectedSize="";
+      renderProductDetail(id);
+      const name=productText(product,"name");
+      document.title=name+" — VELVET & VOID";
+      const description=productText(product,"description");
+      $('meta[name="description"]').content=description;
+      const structured=document.createElement("script");
+      structured.type="application/ld+json";
+      structured.textContent=JSON.stringify({"@context":"https://schema.org","@type":"Product",name,description,image:product.image,sku:product.id,offers:{"@type":"Offer",price:product.price,priceCurrency:"KGS",availability:product.availability_status==="available"&&Object.values(product.stock||{}).some(n=>Number(n)>0)?"https://schema.org/InStock":"https://schema.org/OutOfStock",url:location.origin+location.pathname}});
+      document.head.append(structured);
+    }catch(error){
+      document.body.classList.add("page-product");
+      const message=document.createElement("p");
+      message.textContent="Не удалось открыть товар. Вернитесь в коллекцию или попробуйте позже.";
+      page.append(message);$("main").append(page);
+    }
     $("#productDetail").innerHTML=`<img class="product-detail-image" src="${safe(product.image)}" alt="${safe(productText(product,"name"))}" onerror="this.onerror=null;this.src='${fallbackImage}'"><div class="product-detail-copy"><p class="eyebrow"><span class="eyebrow-line"></span>${safe(t(product.category))}</p><h2>${safe(productText(product,"name"))}</h2><span class="detail-price">${formatPrice(product.price)}</span><span class="product-availability product-availability-${safe(availability)}">${safe(commerceText(availability))}</span><p class="detail-description">${safe(productText(product,"description"))}</p><strong style="font-size:9px;color:var(--muted)">${safe(t("chooseSize"))}</strong><div class="detail-sizes">${sizes}</div>${sizeGuideMarkup()}<button class="button button-full detail-add-button" data-action="add-detail" data-id="${safe(id)}" ${canAdd?"":"disabled"}><span>${safe(canAdd?t("addToCart"):t("chooseSize"))}</span><span>↗</span></button><div class="reviews-heading"><h3>${safe(t("reviewTitle"))}</h3><span class="product-rating">★ ${Number(product.rating||0).toFixed(1)}</span></div><div class="review-list">${reviews.length?reviews.map(review=>`<div class="review-item"><strong>${safe(review.name)} · <span class="product-rating">${"★".repeat(review.rating)}</span></strong><p>${safe(review.text)}</p></div>`).join(""):`<div class="review-item">${safe(t("noReviews"))}</div>`}</div><h3 style="font-size:15px;margin:17px 0 8px">${safe(t("writeReview"))}</h3><form class="review-form" id="reviewForm" data-id="${safe(id)}"><label style="display:flex;align-items:center;gap:12px">${safe(t("rating"))}<select name="rating" required><option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option></select></label><textarea name="text" required maxlength="500" placeholder="${safe(t("reviewPlaceholder"))}"></textarea><button class="button" type="submit" ${backendMode&&!runtime.configured?"disabled":""}>${safe(t("submitReview"))} ↗</button></form></div>`;
   }
   function checkoutShipping(){
@@ -559,7 +638,7 @@ import catalogProducts from "../backend/store/data/products.json";
     $('select[name="availability_status"]',$("#productForm")).value="unavailable";
     renderAdmin();
   }
-  function showAdmin(){if(state.user?.role!=="admin"){toast(t("adminAccess"),"error");return;}renderAdmin();openPanel("adminModal");loadAdminData().catch(error=>toast(`Не удалось загрузить данные панели: ${error.message}`,"error"));}
+  function showAdmin(){if(state.user?.role!=="admin"){toast(t("adminAccess"),"error");return;}if(backendMode){location.assign("/admin.html");return;}renderAdmin();openPanel("adminModal");loadAdminData().catch(error=>toast(`Не удалось загрузить данные панели: ${error.message}`,"error"));}
   async function deleteProduct(id){
     if(state.user?.role!=="admin")throw new Error(t("adminAccess"));
     if(backendMode)await apiRequest(`products/${encodeURIComponent(id)}`,{method:"DELETE"});
@@ -582,7 +661,10 @@ import catalogProducts from "../backend/store/data/products.json";
       if(action==="quick-size")addToCart(id,target.dataset.size);
       if(action==="clear-filter"){
         const filter=target.dataset.filter;
-        if(filter==="all"){state.category="all";state.search="";state.favoritesOnly=false;state.sort="newest";$("#searchInput").value="";$("#sortSelect").value=state.sort;}
+        if(filter==="all"){state.category="all";state.search="";state.favoritesOnly=false;state.sort="newest";$("#searchInput").value="";$("#sortSelect").value=state.sort;resetExtraFilters();}
+        if(filter==="size"){state.sizeFilter="";$("#sizeFilter").value="";}
+        if(filter==="price"){state.priceFilter="";$("#priceFilter").value="";}
+        if(filter==="available"){state.availableFilter=false;$("#availableFilter").checked=false;}
         if(filter==="category")state.category="all";
         if(filter==="search"){state.search="";$("#searchInput").value="";}
         if(filter==="favorites")state.favoritesOnly=false;
@@ -620,7 +702,7 @@ import catalogProducts from "../backend/store/data/products.json";
     }
     if(clickedId==="filterToggle"){state.favoritesOnly=!state.favoritesOnly;renderCatalog();}
     if(clickedId==="clearSearch")clearCatalogSearch();
-    if(clickedId==="resetCatalog"){state.search="";state.category="all";state.favoritesOnly=false;state.sort="newest";$("#searchInput").value="";$("#sortSelect").value=state.sort;refreshCatalog();}
+    if(clickedId==="resetCatalog"){state.search="";state.category="all";state.favoritesOnly=false;state.sort="newest";$("#searchInput").value="";$("#sortSelect").value=state.sort;resetExtraFilters();refreshCatalog();}
     if(clickedId==="loadMoreProducts"){
       clicked.disabled=true;loadRemoteProducts(false).catch(error=>toast(`Не удалось загрузить товары: ${error.message}`,"error")).finally(()=>{clicked.disabled=false;});
     }
@@ -652,6 +734,9 @@ import catalogProducts from "../backend/store/data/products.json";
     }catch(error){order.status=previousStatus;renderAdmin();toast(`Не удалось обновить заказ: ${error.message}`,"error");}
   });
   $("#categoryTabs").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button){state.category=button.dataset.category;refreshCatalog();}});
+  $("#sizeFilter").addEventListener("change",event=>{state.sizeFilter=event.currentTarget.value;refreshCatalog();});
+  $("#priceFilter").addEventListener("change",event=>{state.priceFilter=event.currentTarget.value;refreshCatalog();});
+  $("#availableFilter").addEventListener("change",event=>{state.availableFilter=event.currentTarget.checked;refreshCatalog();});
   $("#sortSelect").addEventListener("change",event=>{state.sort=event.currentTarget.value;refreshCatalog();});
   let searchTimer,searchRequest=0;
   function clearCatalogSearch(){

@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="/config.js"></script>
+  <link rel="stylesheet" href="/admin-editor.css">
+  <script src="/admin-editor.js"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -474,7 +476,7 @@
           <button class="btn btn-sm" id="toggleProductForm"><span>+ Добавить</span><span>↗</span></button>
         </div>
 
-        <div class="card" id="productFormCard" style="display:none">
+        <div class="card product-editor-card" id="productFormCard" style="display:none">
           <div class="card-title" id="productFormTitle">Новое изделие</div>
           <form id="productForm">
             <input type="hidden" id="editProductId">
@@ -486,6 +488,7 @@
               <div class="form-group">
                 <label>Цена (сом)</label>
                 <input type="number" name="price" required min="1" placeholder="24800">
+            <div class="editor-fields">
               </div>
             </div>
             <div class="form-group">
@@ -548,11 +551,17 @@
         </div>
       </section>
 
+            </div>
       <!-- Orders -->
       <section class="section" id="sec-orders">
         <div class="section-head">
           <div>
             <p class="eyebrow"><span class="eyebrow-line"></span>ЗАКАЗЫ</p>
+          <div class="catalog-tools">
+            <label>Поиск по названию <input id="adminProductSearch" type="search" placeholder="Название или ID"></label>
+            <label>Категория <select id="adminProductCategory"><option value="">Все категории</option><option value="outerwear">Верхняя одежда</option><option value="suits">Костюмы</option><option value="knitwear">Трикотаж</option></select></label>
+            <label>Статус <select id="adminProductStatus"><option value="">Все статусы</option><option value="available">В наличии</option><option value="in_transit">В пути</option><option value="unavailable">Недоступен</option></select></label>
+          </div>
             <h2>Заказы.</h2>
           </div>
         </div>
@@ -926,7 +935,7 @@
         api('admin/stats'),
         api('admin/orders'),
         api('admin/bookings'),
-        api('products?page=1&pageSize=100'),
+        loadAllProducts(),
       ]);
       allOrders = orders;
       allVisits = visits;
@@ -940,6 +949,16 @@
       drawSparkline('spark-products', [stats.products ?? allProducts.length]);
       drawSparkline('spark-orders', allOrders.slice(-7).map(o => 1));
       drawSparkline('spark-revenue', allOrders.slice(-7).map(o => Number(o.total) || 0));
+  async function loadAllProducts() {
+    const first = await api('products?page=1&pageSize=24');
+    const products = [...(first.products || [])];
+    for (let page = 2; page <= (first.pages || 1); page++) {
+      const next = await api('products?page=' + page + '&pageSize=24');
+      products.push(...(next.products || []));
+    }
+    return { products };
+  }
+
       drawMainChart(allOrders);
       renderRecentOrders(allOrders.slice(0, 5));
       renderUpcomingVisits(allVisits.slice(0, 4));
@@ -1044,8 +1063,16 @@
   // ── Products ──
   function renderProducts() {
     const el = document.getElementById('productsList');
-    if (!allProducts.length) { el.innerHTML = '<p style="color:var(--soft);text-align:center;padding:32px;font-size:11px">Нет товаров</p>'; return; }
-    el.innerHTML = allProducts.map(p => {
+    const query = document.getElementById('adminProductSearch').value.trim().toLowerCase();
+    const category = document.getElementById('adminProductCategory').value;
+    const status = document.getElementById('adminProductStatus').value;
+    const filtered = allProducts.filter(p =>
+      (!query || [p.id, ...(typeof p.name === 'object' ? Object.values(p.name || {}) : [p.name])].join(' ').toLowerCase().includes(query)) &&
+      (!category || p.category === category) && (!status || p.availability_status === status)
+    );
+    document.getElementById('productsCountLabel').textContent = filtered.length + ' / ' + allProducts.length;
+    if (!filtered.length) { el.innerHTML = '<p class="editor-empty">Товары не найдены.</p>'; return; }
+    el.innerHTML = filtered.map(p => {
       const name = typeof p.name === 'object' ? (p.name.ru || p.name.en || p.id) : p.name;
       const catMap = { outerwear: 'Верхняя одежда', suits: 'Костюмы', knitwear: 'Трикотаж' };
       return `<div class="product-row">
@@ -1082,6 +1109,10 @@
           <option value="processing" ${o.status === 'processing' ? 'selected' : ''}>В обработке</option>
           <option value="in_transit" ${o.status === 'in_transit' ? 'selected' : ''}>В пути</option>
           <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>Доставлен</option>
+  ['adminProductSearch', 'adminProductCategory', 'adminProductStatus'].forEach(id =>
+    document.getElementById(id).addEventListener('input', renderProducts)
+  );
+
           <option value="completed" ${o.status === 'completed' ? 'selected' : ''}>Завершён</option>
           <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Отменён</option>
         </select>
@@ -1141,6 +1172,7 @@
     document.getElementById('editProductId').value = '';
     document.getElementById('productFormTitle').textContent = 'Новое изделие';
     document.getElementById('productSubmitLabel').textContent = 'Сохранить';
+  const productEditor = VVAdminEditor.mount(document.getElementById('productForm'), () => api('config'));
     document.querySelectorAll('#productForm input[name="sizes"]').forEach(cb => { cb.checked = true; });
     form.elements.stock.value = 'XS: 0, S: 0, M: 0, L: 0';
     form.elements.availability_status.value = 'unavailable';
@@ -1164,6 +1196,7 @@
     });
     form.elements.stock.value = (p.sizes || []).map(size => `${size}: ${Number(p.stock?.[size]) || 0}`).join(', ');
     form.elements.availability_status.value = p.availability_status || 'unavailable';
+    productEditor.setProduct();
     document.getElementById('productFormTitle').textContent = 'Редактировать изделие';
     document.getElementById('productSubmitLabel').textContent = 'Сохранить изменения';
     document.getElementById('productFormCard').style.display = 'block';
@@ -1184,6 +1217,7 @@
         return;
       }
       const quantity = Number(match[2]);
+    productEditor.setProduct(p);
       if (!Number.isSafeInteger(quantity) || quantity > 100000) {
         toast('Остаток должен быть целым числом от 0 до 100000', 'error');
         return;
@@ -1203,8 +1237,7 @@
     const image = form.elements.image.value.trim();
     if (!image.startsWith('https://')) { toast('URL изображения должен начинаться с https://', 'error'); return; }
     const body = {
-      name: { ru: name, en: name, kg: name, kz: name },
-      description: { ru: desc, en: desc, kg: desc, kz: desc },
+      ...productEditor.localized(),
       price: parseInt(form.elements.price.value),
       category: form.elements.category.value,
       badge: form.elements.badge.value,

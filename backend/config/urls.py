@@ -1,4 +1,4 @@
-from django.urls import include, path
+from django.urls import include, path, re_path
 from store.views import (
     config,
     health,
@@ -27,7 +27,7 @@ api_urlpatterns = [
     path("config", config),
     path("health", health),
     path("products", products),
-    path("products/<str:product_id>/", product_detail),
+    re_path(r"^products/(?P<product_id>[^/]+)/?$", product_detail),
     path("products/<str:product_id>/reviews", product_reviews),
     path("reviews", reviews),
     path("orders", orders),

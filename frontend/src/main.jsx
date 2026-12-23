@@ -1,4 +1,5 @@
 import "../style.css";
+import "./product-page.css";
 import "../components/components.css";
 import { mountLegalPage, mountStorefrontViews } from "./react-views.jsx";
 

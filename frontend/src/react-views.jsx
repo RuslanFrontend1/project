@@ -70,13 +70,7 @@ function ProductCard({
         <span className="product-category">
           {translate(product.category)}
         </span>
-        <h3
-          className="product-name"
-          data-action="details"
-          data-id={product.id}
-        >
-          {name}
-        </h3>
+        <h3 className="product-name"><a href={`/product/${encodeURIComponent(product.id)}`}>{name}</a></h3>
         <span className="product-price">{formatPrice(product.price)}</span>
         <span
           className={`product-availability product-availability-${product.availability_status || "unavailable"}`}
