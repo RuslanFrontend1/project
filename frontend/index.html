@@ -8,6 +8,8 @@
   <title>VELVET & VOID — Wear your own world</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="image" href="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&amp;fit=crop&amp;w=2200&amp;q=85" media="(min-width: 681px)" fetchpriority="high">
+  <link rel="preload" as="image" href="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" media="(max-width: 680px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="/config.js"></script>
   <script type="module" src="components/index.js" defer></script>
@@ -43,12 +45,17 @@
         <h1 data-i18n="heroTitle">Одежда,<br>которая <em>чувствует.</em></h1>
         <p class="hero-copy" data-i18n="heroCopy">Для тихой силы. Для смелых пауз.<br>Для тех, кто выбирает свой собственный мир.</p>
         <a class="button button-gold" href="/collection"><span data-i18n="exploreCollection">Открыть коллекцию</span><span>↗</span></a>
+        <div id="heroStatsRoot"></div>
       </div>
       <div class="hero-index"><span>01</span><i></i><span>04</span></div>
       <div class="hero-caption">BISHKEK, KYRGYZSTAN · 42°52′ N 74°36′ E</div>
+      <div id="scrollHintRoot"></div>
     </section>
 
     <section class="ticker" aria-label="Об бренде"><div class="ticker-track"><span>MADE TO BE FELT</span><b>✳</b><span>NOT MADE TO BLEND IN</span><b>✳</b><span>MADE TO BE FELT</span><b>✳</b><span>NOT MADE TO BLEND IN</span><b>✳</b></div></section>
+
+    <section class="trust-bar" id="trustBarRoot" aria-label="Преимущества магазина"></section>
+    <section class="section-wrap category-cards-section" id="categoryCardsRoot" aria-label="Категории коллекции"></section>
 
     <section class="collection section-wrap" id="collection">
       <div class="section-heading">
@@ -69,18 +76,21 @@
         </div>
       </div>
       <div class="active-filters hidden" id="activeFilters" aria-live="polite"></div>
+      <div class="catalog-extra-filters" aria-label="Фильтры товаров">
+        <label><span data-filter-i18n="size">Размер в наличии</span><select id="sizeFilter"><option value="" data-filter-i18n="any">Любой</option><option>XS</option><option>S</option><option>M</option><option>L</option></select></label>
+        <label><span data-filter-i18n="price">Цена до</span><select id="priceFilter"><option value="" data-filter-i18n="any">Любая</option><option value="10000">10 000 KGS</option><option value="20000">20 000 KGS</option><option value="30000">30 000 KGS</option></select></label>
+        <label class="available-filter"><input type="checkbox" id="availableFilter"><span data-filter-i18n="available">Только в наличии</span></label>
+      </div>
       <div class="catalog-status"><span id="resultsLabel"></span><span id="activeFilterLabel"></span></div>
+      <div id="catalogHintRoot"></div>
       <div class="product-grid" id="productGrid" aria-live="polite"></div>
       <button class="button catalog-load-more hidden" id="loadMoreProducts" type="button">Загрузить ещё</button>
       <div class="empty-state hidden" id="emptyState"><span>✳</span><p data-i18n="emptyCatalog">Ничего не найдено. Попробуйте изменить запрос.</p><button class="text-button" id="resetCatalog" data-i18n="resetFilters">Сбросить фильтры</button></div>
       <div class="collection-bottom"><span data-i18n="craftedNote">СОЗДАНО В БИШКЕКЕ · ВЫПУСК ОГРАНИЧЕН</span><span>✳</span></div>
     </section>
 
-      <div class="catalog-extra-filters" aria-label="Фильтры товаров">
-        <label><span data-filter-i18n="size">Размер в наличии</span><select id="sizeFilter"><option value="" data-filter-i18n="any">Любой</option><option>XS</option><option>S</option><option>M</option><option>L</option></select></label>
-        <label><span data-filter-i18n="price">Цена до</span><select id="priceFilter"><option value="" data-filter-i18n="any">Любая</option><option value="10000">10 000 KGS</option><option value="20000">20 000 KGS</option><option value="30000">30 000 KGS</option></select></label>
-        <label class="available-filter"><input type="checkbox" id="availableFilter"><span data-filter-i18n="available">Только в наличии</span></label>
-      </div>
+    <section class="promo-banner" id="promoBannerRoot" aria-label="Ограниченный выпуск"></section>
+
     <section class="manifesto" id="story">
       <div class="manifesto-image" role="img" aria-label="Ткань и детали изделия"></div>
       <div class="manifesto-copy">
@@ -91,6 +101,8 @@
         <div class="manifesto-signature">V<span>&</span>V</div>
       </div>
     </section>
+
+    <section class="section-wrap editorial-section" id="editorialGalleryRoot" aria-label="Образы сезона"></section>
 
     <section class="values-section section-wrap" aria-labelledby="valuesTitle">
       <div class="section-heading">
@@ -103,6 +115,8 @@
         <article class="value-card"><span class="value-number">03</span><span class="value-icon" aria-hidden="true">◌</span><h3 data-i18n="valueAtelierTitle">Внимание к посадке</h3><p data-i18n="valueAtelierText">В ателье можно примерить вещи, посмотреть на ткани и подобрать силуэт в спокойной обстановке.</p></article>
       </div>
     </section>
+
+    <section class="section-wrap garment-care-section" id="garmentCareRoot" aria-label="Уход за вещами"></section>
 
     <section class="reviews-section section-wrap" id="reviews" aria-labelledby="reviewsTitle">
       <div class="section-heading">
@@ -125,6 +139,8 @@
       </div>
     </section>
 
+    <section class="section-wrap delivery-section" id="deliveryOptionsRoot" aria-label="Доставка и получение"></section>
+
     <section class="atelier section-wrap" id="atelier">
       <div class="atelier-intro"><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="atelierEyebrow">НАША ДВЕРЬ ОТКРЫТА</span></p><h2 data-i18n="atelierTitle">Встретимся<br><em>в ателье.</em></h2><p data-i18n="atelierText">Примерьте коллекцию, найдите свою посадку или просто загляните на чашку чая. Мы будем рады.</p><div class="atelier-address"><span>⌖</span><div><strong data-i18n="addressTitle">Бишкек, Кыргызстан</strong><small>ул. Токтогула, 125 · Вт–Вс, 11:00–20:00</small></div></div></div>
       <form class="atelier-form" id="visitForm">
@@ -135,10 +151,11 @@
         <button class="button button-gold button-full" type="submit"><span data-i18n="confirmVisit">Подтвердить визит</span><span>↗</span></button>
         <p class="form-note" data-i18n="visitNote">Мы напишем вам, чтобы подтвердить запись.</p>
       </form>
+      <div id="atelierStepsRoot"></div>
     </section>
 
     <section class="newsletter">
-      <div><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="newsletterEyebrow">ПИСЬМА ИЗ НАШЕГО МИРА</span></p><h2 data-i18n="newsletterTitle">Тихие новости.<br><em>Никакого шума.</em></h2></div>
+      <div><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="newsletterEyebrow">ПИСЬМА ИЗ НАШЕГО МИРА</span></p><h2 data-i18n="newsletterTitle">Тихие новости.<br><em>Никакого шума.</em></h2><div id="newsletterPerksRoot"></div></div>
       <form class="newsletter-form" id="newsletterForm"><label for="newsletterEmail" data-i18n="newsletterLabel">Редкие письма о новых историях и специальных выпусках.</label><div class="newsletter-input"><input id="newsletterEmail" name="email" type="email" required placeholder="Ваш email" data-i18n-placeholder="emailPlaceholder"><button type="submit" aria-label="Подписаться">↗</button></div><small data-i18n="privacyNote">Подписываясь, вы соглашаетесь получать письма от V&V. Отписаться можно в любой момент.</small></form>
     </section>
   </main>
@@ -150,7 +167,7 @@
     <a href="/returns" data-policy-label="returns">Возврат</a>
     <a href="/privacy" data-policy-label="privacy">Конфиденциальность</a>
   </nav>
-  <footer class="site-footer"><a class="wordmark footer-wordmark" href="/"><span class="wordmark-main">VELVET <i>&</i> VOID</span><span class="wordmark-sub">BISHKEK · EST. 2025</span></a><p data-i18n="footerLine">Одежда, которая чувствует. Сделано с намерением в Бишкеке.</p><div class="footer-meta"><span>© 2026 VELVET & VOID</span><span data-i18n="footerMade">СДЕЛАНО В КЫРГЫЗСТАНЕ</span></div></footer>
+  <footer class="site-footer"><a class="wordmark footer-wordmark" href="/"><span class="wordmark-main">VELVET <i>&</i> VOID</span><span class="wordmark-sub">BISHKEK · EST. 2025</span></a><p data-i18n="footerLine">Одежда, которая чувствует. Сделано с намерением в Бишкеке.</p><div id="footerExtrasRoot"></div><div class="footer-meta"><span>© 2026 VELVET & VOID</span><span data-i18n="footerMade">СДЕЛАНО В КЫРГЫЗСТАНЕ</span></div></footer>
 
   <div class="overlay" id="overlay" aria-hidden="true"></div>
   <aside class="drawer" id="cartDrawer" aria-label="Корзина" aria-hidden="true"><div class="drawer-header"><div><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="yourSelection">ВАШ ВЫБОР</span></p><h2><span data-i18n="yourCart">Корзина</span> <span id="drawerCartCount">(0)</span></h2></div><button class="close-button" data-close aria-label="Закрыть">×</button></div><div class="drawer-content" id="cartItems"></div><div class="drawer-footer" id="cartFooter"><div class="shipping-progress" role="status" aria-live="polite"><div class="shipping-progress-track" aria-hidden="true"><span id="shippingProgressBar"></span></div><p id="shippingProgressMessage"></p></div><div class="subtotal-row"><span data-i18n="subtotal">Промежуточный итог</span><strong id="cartSubtotal">0 сом</strong></div><button class="button button-gold button-full" id="checkoutOpen"><span data-i18n="checkout">Перейти к оформлению</span><span>↗</span></button></div></aside>
@@ -164,8 +181,8 @@
   <section class="modal wide-modal admin-modal" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminTitle" aria-hidden="true"><button class="close-button modal-close" data-close aria-label="Закрыть">×</button><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="adminSpace">ПАНЕЛЬ УПРАВЛЕНИЯ</span></p><h2 id="adminTitle" data-i18n="adminTitle">Пространство V&V.</h2><div class="admin-stats" id="adminStats"></div><div class="admin-chart" id="adminChart" aria-label="Статистика продаж"></div><div class="admin-layout"><div><h3 data-i18n="inventory">Каталог</h3><div class="admin-product-list" id="adminProductList"></div></div><form id="productForm"><h3 id="productFormTitle" data-i18n="addProduct">Добавить изделие</h3><label><span data-i18n="productName">Название</span><input name="name" required></label><label><span data-i18n="productDescription">Описание</span><textarea name="description" required rows="3"></textarea></label><div class="form-row"><label><span data-i18n="price">Цена (сом)</span><input name="price" type="number" min="1" required></label><label><span data-i18n="category">Категория</span><select name="category"><option value="outerwear" data-i18n="outerwear">Верхняя одежда</option><option value="suits" data-i18n="suits">Костюмы</option><option value="knitwear" data-i18n="knitwear">Трикотаж</option></select></label></div><label><span data-i18n="imageUrl">URL изображения</span><input name="image" type="url" required placeholder="https://..."></label><label class="image-upload-field hidden"><span>Или загрузите изображение</span><input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label><span data-i18n="availableSizes">Размеры (через запятую)</span><input name="sizes" value="XS, S, M, L" required></label><label><span id="productBadgeLabel">Метка</span><select name="badge"><option value="">Без метки</option><option value="new">НОВИНКА</option><option value="sale">БЕСТСЕЛЛЕР</option></select></label><button class="button button-gold button-full" type="submit"><span id="productSubmitLabel" data-i18n="saveProduct">Сохранить изделие</span><span>↗</span></button><button class="text-button admin-cancel-edit hidden" id="cancelProductEdit" type="button">Отменить</button></form></div><section class="admin-orders"><h3 id="adminOrdersTitle">Заказы</h3><div class="admin-order-list" id="adminOrderList"></div></section><section class="admin-orders admin-visits"><h3 id="adminVisitsTitle">Записи в ателье</h3><div class="admin-order-list" id="adminVisitList"></div></section><button class="text-button admin-logout" id="adminLogout" data-i18n="logout">Выйти из аккаунта</button></section>
 
   <section class="modal receipt-modal" id="receiptModal" role="dialog" aria-modal="true" aria-labelledby="receiptTitle" aria-hidden="true"><button class="close-button modal-close" data-close aria-label="Закрыть">×</button><div class="receipt-mark">V<span>&</span>V</div><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="orderConfirmed">ЗАКАЗ ПОДТВЕРЖДЁН</span></p><h2 id="receiptTitle" data-i18n="thankYou">Спасибо за выбор.</h2><p class="modal-intro" id="receiptMessage"></p><div id="receiptDetails" class="receipt-details"></div><button class="button button-gold button-full" data-close><span data-i18n="continueShopping">Продолжить покупки</span><span>↗</span></button><button class="text-button print-receipt" id="printReceipt" data-i18n="printReceipt">Распечатать чек</button></section>
+  <div id="backToTopRoot"></div>
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
-  <div class="loading-screen" id="loadingScreen" aria-hidden="true"><div class="loading-logo">V<span>&</span>V</div><div class="loading-line"></div><p data-i18n="loading">ОТКРЫВАЕМ ВАШ МИР</p></div>
   <script>
     // Phone mask: formats as +996 700 700 700, max 12 digits
     function applyPhoneMask(input) {

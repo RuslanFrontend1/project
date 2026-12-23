@@ -1,6 +1,6 @@
 # Storefront performance
 
-The storefront reports CLS, INP, LCP, FCP and TTFB to `/api/metrics/web-vitals`. Reports contain only the metric name, value and a fixed page category. Browsers requesting Do Not Track or Global Privacy Control are excluded. The Render service writes `web_vitals` JSON events to its logs. Use the Render log search to inspect values and ratings. These logs do not provide a percentile dashboard.
+The storefront reports CLS, INP, LCP, FCP and TTFB to `/api/metrics/web-vitals`. Reports contain only the metric name, value and a fixed page category. Automated browsers and browsers requesting Do Not Track or Global Privacy Control are excluded. The Render service writes `web_vitals` JSON events to its logs. Use the Render log search to inspect values and ratings. These logs do not provide a percentile dashboard.
 
 ## Mobile checks
 

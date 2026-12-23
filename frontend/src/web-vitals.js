@@ -1,7 +1,7 @@
 import { onCLS, onINP, onLCP, onFCP, onTTFB } from "web-vitals";
 
 export function startWebVitals() {
-  if (navigator.doNotTrack === "1" || navigator.globalPrivacyControl) return;
+  if (navigator.webdriver || navigator.doNotTrack === "1" || navigator.globalPrivacyControl) return;
   const path = location.pathname;
   const page = path.startsWith("/product/") ? "product" :
     ["/", "/collection", "/story", "/reviews", "/faq", "/atelier", "/terms", "/delivery", "/returns", "/privacy"].includes(path) ? path : "other";

@@ -212,6 +212,14 @@
       font-size: 12px; border-radius: 0;
     }
     .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--gold); }
+    .form-group.password-field { position: relative; }
+    .form-group.password-field input { padding-right: 34px; }
+    .password-toggle {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      border: 0; background: none; color: var(--muted); font-size: 15px; line-height: 1;
+      padding: 2px; cursor: pointer;
+    }
+    .password-toggle:hover { color: var(--text); }
     .form-group select option { background: var(--surface); color: var(--text); }
     .form-group textarea { resize: vertical; min-height: 80px; }
     input::placeholder, textarea::placeholder { color: var(--soft); opacity: .8; }
@@ -324,9 +332,10 @@
         <label>Email</label>
         <input type="email" id="loginEmail" required autocomplete="new-password" placeholder="Email или номер телефона">
       </div>
-      <div class="form-group">
+      <div class="form-group password-field">
         <label>Пароль</label>
         <input type="password" id="loginPassword" required autocomplete="new-password" placeholder="••••••••">
+        <button type="button" class="password-toggle" id="togglePassword" aria-label="Показать пароль">👁</button>
       </div>
       <button class="btn btn-full" type="submit"><span>Войти</span><span>↗</span></button>
       <p id="loginError" style="font-size:10px;color:var(--danger);margin-top:12px;text-align:center;min-height:16px"></p>
@@ -479,6 +488,7 @@
         <div class="card product-editor-card" id="productFormCard" style="display:none">
           <div class="card-title" id="productFormTitle">Новое изделие</div>
           <form id="productForm">
+            <div class="editor-fields">
             <input type="hidden" id="editProductId">
             <div class="form-row">
               <div class="form-group">
@@ -488,7 +498,6 @@
               <div class="form-group">
                 <label>Цена (сом)</label>
                 <input type="number" name="price" required min="1" placeholder="24800">
-            <div class="editor-fields">
               </div>
             </div>
             <div class="form-group">
@@ -542,26 +551,26 @@
               <button class="btn" type="submit"><span id="productSubmitLabel">Сохранить</span><span>↗</span></button>
               <button class="text-btn" type="button" id="cancelProductEdit">Отменить</button>
             </div>
+            </div>
           </form>
         </div>
 
         <div class="card">
           <div class="card-title">Каталог <span id="productsCountLabel"></span></div>
-          <div id="productsList"></div>
-        </div>
-      </section>
-
-            </div>
-      <!-- Orders -->
-      <section class="section" id="sec-orders">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow"><span class="eyebrow-line"></span>ЗАКАЗЫ</p>
           <div class="catalog-tools">
             <label>Поиск по названию <input id="adminProductSearch" type="search" placeholder="Название или ID"></label>
             <label>Категория <select id="adminProductCategory"><option value="">Все категории</option><option value="outerwear">Верхняя одежда</option><option value="suits">Костюмы</option><option value="knitwear">Трикотаж</option></select></label>
             <label>Статус <select id="adminProductStatus"><option value="">Все статусы</option><option value="available">В наличии</option><option value="in_transit">В пути</option><option value="unavailable">Недоступен</option></select></label>
           </div>
+          <div id="productsList"></div>
+        </div>
+      </section>
+
+      <!-- Orders -->
+      <section class="section" id="sec-orders">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span>ЗАКАЗЫ</p>
             <h2>Заказы.</h2>
           </div>
         </div>
@@ -823,6 +832,17 @@
     }
   });
 
+  // ── Show/hide password ──
+  const togglePassword = document.getElementById('togglePassword');
+  const passwordInput = document.getElementById('loginPassword');
+  togglePassword.addEventListener('click', () => {
+    const show = passwordInput.type === 'password';
+    passwordInput.type = show ? 'text' : 'password';
+    togglePassword.textContent = show ? '🙈' : '👁';
+    togglePassword.setAttribute('aria-label', show ? 'Скрыть пароль' : 'Показать пароль');
+    if (show) passwordInput.focus();
+  });
+
   // ── Forgot: step 1 — enter email ──
   document.getElementById('forgotBtn').addEventListener('click', () => showLoginStep('forgot'));
   document.getElementById('backFromForgotBtn').addEventListener('click', () => showLoginStep('form'));
@@ -929,6 +949,16 @@
   }
 
   // ── Load all data ──
+  async function loadAllProducts() {
+    const first = await api('products?page=1&pageSize=24');
+    const products = [...(first.products || [])];
+    for (let page = 2; page <= (first.pages || 1); page++) {
+      const next = await api('products?page=' + page + '&pageSize=24');
+      products.push(...(next.products || []));
+    }
+    return { products };
+  }
+
   async function loadAll() {
     try {
       const [stats, orders, visits, products] = await Promise.all([
@@ -949,16 +979,6 @@
       drawSparkline('spark-products', [stats.products ?? allProducts.length]);
       drawSparkline('spark-orders', allOrders.slice(-7).map(o => 1));
       drawSparkline('spark-revenue', allOrders.slice(-7).map(o => Number(o.total) || 0));
-  async function loadAllProducts() {
-    const first = await api('products?page=1&pageSize=24');
-    const products = [...(first.products || [])];
-    for (let page = 2; page <= (first.pages || 1); page++) {
-      const next = await api('products?page=' + page + '&pageSize=24');
-      products.push(...(next.products || []));
-    }
-    return { products };
-  }
-
       drawMainChart(allOrders);
       renderRecentOrders(allOrders.slice(0, 5));
       renderUpcomingVisits(allVisits.slice(0, 4));
@@ -1082,12 +1102,22 @@
           <div class="product-row-meta">${fmt(p.price)} · ${esc(catMap[p.category] || p.category)} · ${esc((p.sizes || []).join(', '))} · ${esc(({ available: 'В наличии', in_transit: 'В пути', unavailable: 'Недоступен' })[p.availability_status] || 'Недоступен')} · ${esc((p.sizes || []).map(size => `${size}: ${Number(p.stock?.[size]) || 0}`).join(', '))}</div>
         </div>
         <div class="product-row-actions">
-          <button class="btn btn-sm btn-outline" onclick="startEdit('${esc(p.id)}')"><span>Изменить</span></button>
-          <button class="btn btn-sm btn-danger" onclick="deleteProduct('${esc(p.id)}')"><span>×</span></button>
+          <button type="button" class="btn btn-sm btn-outline" data-edit-product="${esc(p.id)}"><span>Изменить</span></button>
+          <button type="button" class="btn btn-sm btn-danger" data-delete-product="${esc(p.id)}" aria-label="Удалить изделие"><span>×</span></button>
         </div>
       </div>`;
     }).join('');
   }
+
+  ['adminProductSearch', 'adminProductCategory', 'adminProductStatus'].forEach(id =>
+    document.getElementById(id).addEventListener('input', renderProducts)
+  );
+  document.getElementById('productsList').addEventListener('click', event => {
+    const edit = event.target.closest('[data-edit-product]');
+    const remove = event.target.closest('[data-delete-product]');
+    if (edit) window.startEdit(edit.dataset.editProduct);
+    if (remove) window.deleteProduct(remove.dataset.deleteProduct);
+  });
 
   // ── Orders ──
   function renderOrders() {
@@ -1109,10 +1139,6 @@
           <option value="processing" ${o.status === 'processing' ? 'selected' : ''}>В обработке</option>
           <option value="in_transit" ${o.status === 'in_transit' ? 'selected' : ''}>В пути</option>
           <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>Доставлен</option>
-  ['adminProductSearch', 'adminProductCategory', 'adminProductStatus'].forEach(id =>
-    document.getElementById(id).addEventListener('input', renderProducts)
-  );
-
           <option value="completed" ${o.status === 'completed' ? 'selected' : ''}>Завершён</option>
           <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Отменён</option>
         </select>
@@ -1152,6 +1178,7 @@
   };
 
   // ── Product form ──
+  const productEditor = VVAdminEditor.mount(document.getElementById('productForm'), () => api('config'));
   document.getElementById('toggleProductForm').addEventListener('click', () => {
     const card = document.getElementById('productFormCard');
     const visible = card.style.display !== 'none';
@@ -1172,10 +1199,10 @@
     document.getElementById('editProductId').value = '';
     document.getElementById('productFormTitle').textContent = 'Новое изделие';
     document.getElementById('productSubmitLabel').textContent = 'Сохранить';
-  const productEditor = VVAdminEditor.mount(document.getElementById('productForm'), () => api('config'));
     document.querySelectorAll('#productForm input[name="sizes"]').forEach(cb => { cb.checked = true; });
     form.elements.stock.value = 'XS: 0, S: 0, M: 0, L: 0';
     form.elements.availability_status.value = 'unavailable';
+    productEditor.setProduct();
   }
 
   window.startEdit = (id) => {
@@ -1196,7 +1223,7 @@
     });
     form.elements.stock.value = (p.sizes || []).map(size => `${size}: ${Number(p.stock?.[size]) || 0}`).join(', ');
     form.elements.availability_status.value = p.availability_status || 'unavailable';
-    productEditor.setProduct();
+    productEditor.setProduct(p);
     document.getElementById('productFormTitle').textContent = 'Редактировать изделие';
     document.getElementById('productSubmitLabel').textContent = 'Сохранить изменения';
     document.getElementById('productFormCard').style.display = 'block';
@@ -1217,7 +1244,6 @@
         return;
       }
       const quantity = Number(match[2]);
-    productEditor.setProduct(p);
       if (!Number.isSafeInteger(quantity) || quantity > 100000) {
         toast('Остаток должен быть целым числом от 0 до 100000', 'error');
         return;

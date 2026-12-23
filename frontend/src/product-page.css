@@ -1,4 +1,5 @@
 body.page-product main > :not(.product-page) { display: none !important; }
+body.page-product main > .product-page { display: block; }
 .catalog-extra-filters {
   display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px;
   margin: 14px 0 20px; color: var(--muted); font-size: 12px;

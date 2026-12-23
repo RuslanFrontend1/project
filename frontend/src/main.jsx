@@ -20,7 +20,8 @@ const legalRoutes = {
   "/returns": "returns",
   "/privacy": "privacy",
 };
-document.body.classList.add(legalRoutes[currentPath] ? "page-legal" : `page-${pageRoutes[currentPath] || "home"}`);
+const pageType = currentPath.startsWith("/product/") ? "product" : pageRoutes[currentPath] || "home";
+document.body.classList.add(legalRoutes[currentPath] ? "page-legal" : `page-${pageType}`);
 const copyright = document.querySelector(".footer-meta > span:first-child");
 if (copyright) copyright.textContent = `© ${new Date().getFullYear()} VELVET & VOID`;
 

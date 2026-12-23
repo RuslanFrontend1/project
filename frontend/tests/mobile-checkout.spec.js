@@ -10,6 +10,7 @@ const product = {
 for (const width of [320, 390]) {
   test(`cart and checkout fit a ${width}px screen`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
+    await page.route("https://images.unsplash.com/**", route => route.abort());
     let submitted;
     await page.route("**/api/**", async route => {
       const path = new URL(route.request().url()).pathname;
@@ -23,7 +24,7 @@ for (const width of [320, 390]) {
       }
       await route.fulfill({ status: 200, json: body });
     });
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".material-gallery img")).toHaveCount(3);
     await page.locator('[data-action="quick-size"][data-size="S"]').first().click();
     await page.locator("#cartOpen").click();

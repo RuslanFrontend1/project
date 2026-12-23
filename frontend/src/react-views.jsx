@@ -1,330 +1,25 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-
-function ProductSkeleton() {
-  return (
-    <div className="product-skeleton" aria-hidden="true">
-      <div />
-      <i />
-      <i />
-    </div>
-  );
-}
-
-function ProductCard({
-  product,
-  index,
-  cart,
-  wishlist,
-  translate,
-  productText,
-  formatPrice,
-  fallbackImage,
-  maxCartQuantity,
-  inventoryText,
-}) {
-  const name = productText(product, "name");
-  const favorite = wishlist.includes(product.id);
-  const sizes = product.sizes || ["XS", "S", "M", "L"];
-  const stock = product.stock || {};
-  const available = product.availability_status === "available";
-
-  return (
-    <article
-      className="product-card"
-      style={{ animationDelay: `${Math.min(index * 45, 250)}ms` }}
-      data-product-id={product.id}
-    >
-      <div className="product-image-wrap">
-        <img
-          src={product.image}
-          alt={name}
-          loading="lazy"
-          onError={(event) => {
-            event.currentTarget.onerror = null;
-            event.currentTarget.src = fallbackImage;
-          }}
-        />
-        {product.badge && (
-          <span className="product-flag">{translate(product.badge)}</span>
-        )}
-        <button
-          className={`favorite-button${favorite ? " active" : ""}`}
-          data-action="favorite"
-          data-id={product.id}
-          aria-label={translate("favoritesOnly")}
-          aria-pressed={favorite}
-        >
-          {favorite ? "♥" : "♡"}
-        </button>
-        <button
-          className="quick-add"
-          data-action="details"
-          data-id={product.id}
-        >
-          {translate("quickView")} <span>↗</span>
-        </button>
-      </div>
-      <div className="product-info">
-        <span className="product-category">
-          {translate(product.category)}
-        </span>
-        <h3 className="product-name"><a href={`/product/${encodeURIComponent(product.id)}`}>{name}</a></h3>
-        <span className="product-price">{formatPrice(product.price)}</span>
-        <span
-          className={`product-availability product-availability-${product.availability_status || "unavailable"}`}
-          data-status={product.availability_status || "unavailable"}
-        >
-          {inventoryText(product.availability_status || "unavailable")}
-        </span>
-        <div className="card-size-picker">
-          <span>{translate("chooseSize")}</span>
-          <div className="card-size-options">
-            {sizes.map((size) => {
-              const quantity =
-                cart.find(
-                  (item) => item.id === product.id && item.size === size,
-                )?.quantity || 0;
-              const remaining = Number(stock[size]) || 0;
-
-              return (
-                <button
-                  key={size}
-                  className={`card-size-button${quantity ? " in-cart" : ""}`}
-                  type="button"
-                  data-action="quick-size"
-                  data-id={product.id}
-                  data-size={size}
-                  aria-label={`${translate("addToCart")}: ${name} · ${size}`}
-                  disabled={!available || quantity >= Math.min(maxCartQuantity, remaining)}
-                >
-                  {size}
-                  {quantity > 0 && (
-                    <span aria-hidden="true">{quantity}</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <div className="product-meta">
-          <span className="product-rating">
-            ★ {Number(product.rating || 0).toFixed(1)}{" "}
-            <span style={{ color: "var(--soft)" }}>
-              ({Number(product.reviews || 0)})
-            </span>
-          </span>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function Catalog({ products, ...props }) {
-  return products.map((product, index) => (
-    <ProductCard
-      key={product.id}
-      product={product}
-      index={index}
-      {...props}
-    />
-  ));
-}
-
-function CustomerReviews({
-  entries,
-  products,
-  locale,
-  translate,
-  productText,
-}) {
-  if (!entries.length) {
-    return (
-      <div className="reviews-empty">
-        <span aria-hidden="true">✳</span>
-        <h3>{translate("reviewsEmptyTitle")}</h3>
-        <p>{translate("reviewsEmptyText")}</p>
-        <a className="text-link" href="/collection">
-          {translate("reviewsExplore")} <span>↗</span>
-        </a>
-      </div>
-    );
-  }
-
-  return entries.map(({ productId, review }) => {
-    const product = products.find((item) => item.id === productId);
-    const date =
-      review.date && Number.isFinite(Date.parse(review.date))
-        ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-            new Date(review.date),
-          )
-        : "";
-    const rating = Number(review.rating);
-
-    return (
-      <article className="review-card" key={`${productId}-${review.date}-${review.name}`}>
-        <div className="review-card-top">
-          <span className="review-stars" aria-label={`${rating} / 5`}>
-            {"★".repeat(rating)}
-            <span>{"★".repeat(5 - rating)}</span>
-          </span>
-          <time>{date}</time>
-        </div>
-        <blockquote>{review.text.trim()}</blockquote>
-        <div className="review-author">
-          <span className="review-avatar" aria-hidden="true">
-            {(review.name || "V").trim().charAt(0).toUpperCase()}
-          </span>
-          <div>
-            <strong>{review.name || "V&V"}</strong>
-            {product && (
-              <button
-                className="review-product-link"
-                data-action="details"
-                data-id={productId}
-              >
-                {translate("reviewFor")}: {productText(product, "name")} ↗
-              </button>
-            )}
-          </div>
-        </div>
-      </article>
-    );
-  });
-}
-
-function CartItems({
-  items,
-  getProduct,
-  translate,
-  productText,
-  formatPrice,
-  fallbackImage,
-  maxCartQuantity,
-}) {
-  if (!items.length) {
-    return (
-      <div className="drawer-empty drawer-empty-action">
-        <p>{translate("emptyCart")}</p>
-        <a className="button" href="/collection" data-close>
-          <span>{translate("continueShopping")}</span>
-          <span>↗</span>
-        </a>
-      </div>
-    );
-  }
-
-  return items.map((item) => {
-    const product = getProduct(item.id);
-    const remaining = Number(product.stock?.[item.size]) || 0;
-    return (
-      <div className="cart-line" key={`${item.id}-${item.size}`}>
-        <img
-          src={product.image}
-          alt={productText(product, "name")}
-          onError={(event) => {
-            event.currentTarget.onerror = null;
-            event.currentTarget.src = fallbackImage;
-          }}
-        />
-        <div>
-          <h4>{productText(product, "name")}</h4>
-          <p className="cart-size">
-            {translate("chooseSize")}: {item.size}
-          </p>
-          <span className="cart-line-price">{formatPrice(product.price)}</span>
-          <div className="quantity-controls">
-            <button
-              data-action="quantity"
-              data-id={item.id}
-              data-size={item.size}
-              data-delta="-1"
-              aria-label="Decrease quantity"
-            >
-              −
-            </button>
-            <span>{item.quantity}</span>
-            <button
-              data-action="quantity"
-              data-id={item.id}
-              data-size={item.size}
-              data-delta="1"
-              aria-label="Increase quantity"
-              disabled={
-                product.availability_status !== "available" ||
-                item.quantity >= Math.min(maxCartQuantity, remaining)
-              }
-            >
-              +
-            </button>
-          </div>
-        </div>
-        <button
-          className="remove-item"
-          data-action="remove-cart"
-          data-id={item.id}
-          data-size={item.size}
-          aria-label={translate("remove")}
-        >
-          ×
-        </button>
-      </div>
-    );
-  });
-}
-
-function WishlistItems({
-  ids,
-  getProduct,
-  translate,
-  productText,
-  formatPrice,
-  fallbackImage,
-}) {
-  if (!ids.length) {
-    return (
-      <div className="drawer-empty drawer-empty-action">
-        <p>{translate("emptyWishlist")}</p>
-        <a className="button" href="/collection" data-close>
-          <span>{translate("continueShopping")}</span>
-          <span>↗</span>
-        </a>
-      </div>
-    );
-  }
-
-  return ids.map((id) => {
-    const product = getProduct(id);
-    return (
-      <div className="wishlist-line" key={id}>
-        <img
-          src={product.image}
-          alt={productText(product, "name")}
-          onError={(event) => {
-            event.currentTarget.onerror = null;
-            event.currentTarget.src = fallbackImage;
-          }}
-        />
-        <div>
-          <h4>{productText(product, "name")}</h4>
-          <p>{formatPrice(product.price)}</p>
-        </div>
-        <button
-          className="remove-item"
-          data-action="favorite"
-          data-id={id}
-          aria-label={translate("remove")}
-        >
-          ×
-        </button>
-        <button className="button" data-action="details" data-id={id}>
-          {translate("quickView")} ↗
-        </button>
-      </div>
-    );
-  });
-}
+import ProductSkeleton from "./components/ProductSkeleton.jsx";
+import Catalog from "./components/Catalog.jsx";
+import CustomerReviews from "./components/CustomerReviews.jsx";
+import CartItems from "./components/CartItems.jsx";
+import WishlistItems from "./components/WishlistItems.jsx";
+import LegalPage from "./components/LegalPage.jsx";
+import TrustBar from "./components/TrustBar.jsx";
+import HeroStats from "./components/HeroStats.jsx";
+import BackToTop from "./components/BackToTop.jsx";
+import AtelierSteps from "./components/AtelierSteps.jsx";
+import FooterExtras from "./components/FooterExtras.jsx";
+import CatalogHint from "./components/CatalogHint.jsx";
+import CategoryCards from "./components/CategoryCards.jsx";
+import PromoBanner from "./components/PromoBanner.jsx";
+import EditorialGallery from "./components/EditorialGallery.jsx";
+import DeliveryOptions from "./components/DeliveryOptions.jsx";
+import GarmentCare from "./components/GarmentCare.jsx";
+import NewsletterPerks from "./components/NewsletterPerks.jsx";
+import ScrollHint from "./components/ScrollHint.jsx";
 
 const legalDocuments = {
   terms: {
@@ -417,30 +112,6 @@ const legalDocuments = {
   }
 };
 
-function LegalPage({ type, language }) {
-  const document = legalDocuments[type];
-  const copy = document[language] || document.ru;
-  const draftLabel = language === "en"
-    ? "DRAFT — complete the bracketed information and obtain legal review before publishing."
-    : "ЧЕРНОВИК — заполните данные в квадратных скобках и получите юридическую проверку перед публикацией.";
-
-  return (
-    <article className="legal-page">
-      <a className="text-link" href="/">← {language === "en" ? "Back to store" : "Вернуться в магазин"}</a>
-      <p className="eyebrow"><span className="eyebrow-line" />VELVET & VOID · {language === "en" ? "STORE INFORMATION" : "ИНФОРМАЦИЯ МАГАЗИНА"}</p>
-      <h1>{copy.title}</h1>
-      <p className="legal-draft-notice" role="note">{draftLabel}</p>
-      <p className="legal-intro">{copy.intro}</p>
-      {copy.sections.map(([heading, text]) => (
-        <section key={heading}>
-          <h2>{heading}</h2>
-          <p>{text}</p>
-        </section>
-      ))}
-    </article>
-  );
-}
-
 export function mountLegalPage(type) {
   const element = document.getElementById("legalPageRoot");
   if (!element || !legalDocuments[type]) return;
@@ -454,7 +125,9 @@ export function mountLegalPage(type) {
     }
   };
   const render = (language = storedLanguage()) => {
-    flushSync(() => root.render(<LegalPage type={type} language={language} />));
+    const document = legalDocuments[type];
+    const copy = document[language] || document.ru;
+    flushSync(() => root.render(<LegalPage copy={copy} language={language} />));
   };
   render();
   window.addEventListener("vv:language-change", (event) => render(event.detail?.language));
@@ -473,6 +146,41 @@ export function mountStorefrontViews() {
   const reviewsRoot = createRoot(reviewsElement);
   const cartRoot = createRoot(cartElement);
   const wishlistRoot = createRoot(wishlistElement);
+
+  const storedLanguage = () => {
+    try {
+      return JSON.parse(localStorage.getItem("vv-language-v1") || '"ru"');
+    } catch {
+      return "ru";
+    }
+  };
+  const staticViews = [
+    ["trustBarRoot", TrustBar],
+    ["heroStatsRoot", HeroStats],
+    ["backToTopRoot", BackToTop],
+    ["atelierStepsRoot", AtelierSteps],
+    ["footerExtrasRoot", FooterExtras],
+    ["catalogHintRoot", CatalogHint],
+    ["categoryCardsRoot", CategoryCards],
+    ["promoBannerRoot", PromoBanner],
+    ["editorialGalleryRoot", EditorialGallery],
+    ["deliveryOptionsRoot", DeliveryOptions],
+    ["garmentCareRoot", GarmentCare],
+    ["newsletterPerksRoot", NewsletterPerks],
+    ["scrollHintRoot", ScrollHint],
+  ]
+    .map(([id, Component]) => {
+      const element = document.getElementById(id);
+      return element ? { Component, root: createRoot(element) } : null;
+    })
+    .filter(Boolean);
+  const renderStaticViews = (language = storedLanguage()) => {
+    staticViews.forEach(({ Component, root }) => {
+      flushSync(() => root.render(<Component language={language} />));
+    });
+  };
+  renderStaticViews();
+  window.addEventListener("vv:language-change", (event) => renderStaticViews(event.detail?.language));
 
   window.VVReact = {
     renderCatalog(props) {
