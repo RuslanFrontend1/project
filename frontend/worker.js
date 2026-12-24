@@ -71,6 +71,7 @@ function withHtml(response, html, { cacheControl, status = response.status } = {
 
 function addPageMetadata(html, requestUrl, title, description, image) {
   const canonical = new URL(requestUrl);
+  canonical.pathname = canonical.pathname.replace(/\/+$/, "") || "/";
   canonical.search = "";
   canonical.hash = "";
   let result = replaceTitle(html, title);
@@ -163,6 +164,7 @@ export default {
         const description = plainText(product.description?.ru || product.description?.en || "").slice(0, 160);
         html = addPageMetadata(html, request.url, `${name} — VELVET & VOID`, description, product.image);
         const canonical = new URL(request.url);
+        canonical.pathname = canonical.pathname.replace(/\/+$/, "") || "/";
         canonical.search = "";
         canonical.hash = "";
         html = html.replace(/<body\b([^>]*)>/i, (_tag, attributes) => `<body${attributes} class="page-product">`);

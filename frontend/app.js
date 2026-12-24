@@ -539,7 +539,7 @@ import catalogProducts from "../backend/store/data/products.json";
       structured.dataset.productStructured="true";
       structured.textContent=JSON.stringify({"@context":"https://schema.org","@type":"Product",name,description,image:[product.image,...(product.gallery||[])],sku:product.sku||product.id,offers:{"@type":"Offer",price:product.price,priceCurrency:"KGS",availability:product.availability_status==="available"&&Object.values(product.stock||{}).some(n=>Number(n)>0)?"https://schema.org/InStock":"https://schema.org/OutOfStock",url:location.origin+location.pathname}});
       document.head.append(structured);
-      const canonical=document.querySelector('link[rel="canonical"]')||document.createElement("link");canonical.rel="canonical";canonical.href=location.origin+location.pathname;if(!canonical.isConnected)document.head.append(canonical);
+      const canonical=document.querySelector('link[rel="canonical"]')||document.createElement("link");canonical.rel="canonical";canonical.href=location.origin+(location.pathname.replace(/\/+$/,"")||"/");if(!canonical.isConnected)document.head.append(canonical);
       for(const [property,content] of Object.entries({"og:title":document.title,"og:description":description,"og:image":product.image,"og:url":canonical.href,"og:type":"product"})){
         let meta=document.querySelector(`meta[property="${property}"]`);if(!meta){meta=document.createElement("meta");meta.setAttribute("property",property);document.head.append(meta);}meta.content=content;
       }
