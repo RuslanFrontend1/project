@@ -943,7 +943,8 @@ import catalogProducts from "../backend/store/data/products.json";
         order.subtotal=Number(response.order.subtotal)||0;
         order.shipping=Number(response.order.shipping)||0;
         order.total=Number(response.order.total)||0;
-        if(response.order.notification?.configured&&!response.order.notification.sent)toast("Заказ сохранён, но уведомление Telegram не отправлено.","error");
+        if(!response.order.notification?.configured)toast("Заказ сохранён, но Telegram не настроен на сервере.","error");
+        else if(!response.order.notification.sent)toast("Заказ сохранён, но уведомление Telegram не отправлено.","error");
         const email=response.order.emailNotification;
         if(email&&!email.configured)toast(commerceText("emailNotConfigured"),"error");
         else if(email&&!email.sent)toast(commerceText("emailFailed"),"error");
@@ -1040,7 +1041,7 @@ import catalogProducts from "../backend/store/data/products.json";
     event.preventDefault();const form=event.currentTarget;if(!form.reportValidity())return;const data=new FormData(form),date=String(data.get("date"));
     if(date<new Date().toISOString().slice(0,10)){toast("Please choose a future date.","error");return;}
     const visit={name:String(data.get("name")),phone:String(data.get("phone")),date,time:String(data.get("time")),createdAt:new Date().toISOString()},button=$('button[type="submit"]',form);button.disabled=true;
-    try{if(backendMode){if(!runtime.configured)throw new Error("Сервер базы данных не настроен.");const response=await apiRequest("bookings",{method:"POST",body:{name:visit.name,phone:visit.phone,date:visit.date,time:visit.time}});if(response.notification?.configured&&!response.notification.sent)toast("Запись сохранена, но уведомление Telegram не отправлено.","error");}else await mockApi(()=>{const visits=read(STORAGE.visits,[]);visits.push(visit);save(STORAGE.visits,visits);});form.reset();toast(t("visitSuccess"));if(backendMode&&state.user?.role==="admin")loadAdminData().catch(error=>toast(error.message,"error"));}
+    try{if(backendMode){if(!runtime.configured)throw new Error("Сервер базы данных не настроен.");const response=await apiRequest("bookings",{method:"POST",body:{name:visit.name,phone:visit.phone,date:visit.date,time:visit.time}});if(!response.notification?.configured)toast("Запись сохранена, но Telegram не настроен на сервере.","error");else if(!response.notification.sent)toast("Запись сохранена, но уведомление Telegram не отправлено.","error");}else await mockApi(()=>{const visits=read(STORAGE.visits,[]);visits.push(visit);save(STORAGE.visits,visits);});form.reset();toast(t("visitSuccess"));if(backendMode&&state.user?.role==="admin")loadAdminData().catch(error=>toast(error.message,"error"));}
     catch(error){console.error("Atelier booking failed",error);toast(`Не удалось записать вас: ${error.message}`,"error");}
     finally{button.disabled=false;}
   });

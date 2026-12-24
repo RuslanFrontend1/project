@@ -358,8 +358,14 @@ def _plain_telegram_text(message):
 
 
 def _open_telegram(request, timeout):
+    # Some hosts have a broken or unavailable IPv4 route to Telegram. Keep the
+    # IPv4 path for platforms that need it, then let urllib choose its normal
+    # address family if that connection cannot be established.
     opener = urllib.request.build_opener(_TelegramIPv4HTTPSHandler)
-    return opener.open(request, timeout=timeout)
+    try:
+        return opener.open(request, timeout=timeout)
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return urllib.request.urlopen(request, timeout=timeout)
 
 
 def _send_telegram_payload(token, payload):
@@ -373,8 +379,9 @@ def _send_telegram_payload(token, payload):
         with _open_telegram(request, timeout=8) as response:
             result = json.loads(response.read().decode("utf-8"))
         if not result.get("ok"):
-            logger.warning("Telegram notification was rejected by the API.")
-            return False, ""
+            description = str(result.get("description", ""))[:300]
+            logger.warning("Telegram notification was rejected by the API: %s", description)
+            return False, description
         return True, ""
     except urllib.error.HTTPError as error:
         body = error.read().decode("utf-8", "replace")
@@ -393,6 +400,10 @@ def notify_telegram(message):
     token = getattr(settings, "TELEGRAM_BOT_TOKEN", "")
     chat_id = str(getattr(settings, "TELEGRAM_CHAT_ID", "")).strip().strip("\"'")
     if not token or not chat_id:
+        logger.error(
+            "Telegram notification is not configured (missing %s).",
+            "TELEGRAM_BOT_TOKEN" if not token else "TELEGRAM_CHAT_ID",
+        )
         return {"configured": False, "sent": False}
     payload = {
         "chat_id": chat_id,
