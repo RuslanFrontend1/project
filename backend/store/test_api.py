@@ -1,5 +1,6 @@
 import base64
 import json
+import re
 import socket
 from datetime import timedelta
 from email.parser import BytesParser
@@ -72,12 +73,12 @@ class StoreApiTests(APITestCase):
         payload = json.loads(request.data.decode("utf-8"))
         self.assertEqual(payload["to"], [{"email": admin.email}])
         reset_code = PasswordResetCode.objects.get(user=admin)
-        self.assertRegex(reset_code.code, r"^\d{6}$")
-        self.assertIn(reset_code.code, payload["textContent"])
+        code = re.search(r"\b\d{6}\b", payload["textContent"]).group()
+        self.assertNotEqual(reset_code.code, code)
 
         verify = self.client.post(
             "/api/auth/forgot/verify",
-            {"email": admin.email, "code": reset_code.code},
+            {"email": admin.email, "code": code},
             format="json",
         )
         self.assertEqual(verify.status_code, 200)
@@ -112,8 +113,8 @@ class StoreApiTests(APITestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, [admin.email])
         reset_code = PasswordResetCode.objects.get(user=admin)
-        self.assertRegex(reset_code.code, r"^\d{6}$")
-        self.assertIn(reset_code.code, mail.outbox[0].body)
+        code = re.search(r"\b\d{6}\b", mail.outbox[0].body).group()
+        self.assertNotEqual(reset_code.code, code)
 
     @override_settings(
         BREVO_API_KEY="test-brevo-key",
@@ -154,7 +155,7 @@ class StoreApiTests(APITestCase):
         reset_code = PasswordResetCode.objects.get(user=admin)
         self.assertEqual(payload["from"], "noreply@example.com")
         self.assertEqual(payload["to"], [admin.email])
-        self.assertIn(reset_code.code, payload["text"])
+        self.assertNotEqual(reset_code.code, re.search(r"\b\d{6}\b", payload["text"]).group())
 
     @override_settings(
         BREVO_API_KEY="test-brevo-key",
@@ -238,7 +239,7 @@ class StoreApiTests(APITestCase):
         message = BytesParser(policy=default).parsebytes(raw_message)
         reset_code = PasswordResetCode.objects.get(user=admin)
         self.assertEqual(message["To"], admin.email)
-        self.assertIn(reset_code.code, message.get_content())
+        self.assertNotEqual(reset_code.code, re.search(r"\b\d{6}\b", message.get_content()).group())
 
     @override_settings(
         BREVO_API_KEY="",
@@ -295,16 +296,17 @@ class StoreApiTests(APITestCase):
         self.assertTrue(response.data["emailConfigured"])
         self.assertNotIn("RESEND_API_KEY", response.data)
 
+    @override_settings(CORS_ALLOWED_ORIGINS=["https://velvet-void.thexzeditorofficial.workers.dev"])
     def test_deployed_frontend_origin_is_allowed_by_cors(self):
         response = self.client.get(
             "/api/config",
-            HTTP_ORIGIN="https://project-jz5q.netlify.app",
+            HTTP_ORIGIN="https://velvet-void.thexzeditorofficial.workers.dev",
         )
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response["Access-Control-Allow-Origin"],
-            "https://project-jz5q.netlify.app",
+            "https://velvet-void.thexzeditorofficial.workers.dev",
         )
 
     def test_products_support_search_sort_and_pagination(self):
@@ -320,6 +322,7 @@ class StoreApiTests(APITestCase):
             "email": "customer@example.com",
             "phone": "+996 555 000 000",
             "address": "Bishkek",
+            "policyConsent": True,
             "delivery": "courier",
             "payment": "cash",
             "items": [{"id": self.product.pk, "size": "M", "quantity": 1}],
@@ -341,6 +344,7 @@ class StoreApiTests(APITestCase):
             "email": user.email,
             "phone": "+996 555 000 000",
             "address": "Bishkek",
+            "policyConsent": True,
             "delivery": "courier",
             "payment": "cash",
             "items": [{"id": self.product.pk, "size": "M", "quantity": 1}],
@@ -385,6 +389,7 @@ class StoreApiTests(APITestCase):
             "email": "customer@example.com",
             "phone": "+996 555 000 000",
             "address": "Bishkek",
+            "policyConsent": True,
             "delivery": "courier",
             "payment": "cash",
             "items": [{"id": self.product.pk, "size": "XXL", "quantity": 1}],
@@ -399,6 +404,7 @@ class StoreApiTests(APITestCase):
             "email": "customer@example.com",
             "phone": "+996 555 000 000",
             "address": "Bishkek",
+            "policyConsent": True,
             "delivery": "courier",
             "payment": "cash",
             "items": [{"id": self.product.pk, "size": "M", "quantity": 6}],
@@ -415,6 +421,7 @@ class StoreApiTests(APITestCase):
             "email": "customer@example.com",
             "phone": "+996 555 000 000",
             "address": "Bishkek",
+            "policyConsent": True,
             "delivery": "courier",
             "payment": "cash",
             "items": [{"id": self.product.pk, "size": "M", "quantity": 1}],
@@ -439,6 +446,7 @@ class StoreApiTests(APITestCase):
             "email": "customer@example.com",
             "phone": "+996 555 000 000",
             "address": "Bishkek",
+            "policyConsent": True,
             "delivery": "courier",
             "payment": "cash",
             "items": [{"id": self.product.pk, "size": "M", "quantity": 2}],
@@ -475,6 +483,7 @@ class StoreApiTests(APITestCase):
             "email": "customer@example.com",
             "phone": "+996 555 000 000",
             "address": "Bishkek",
+            "policyConsent": True,
             "delivery": "courier",
             "payment": "stripe",
             "items": [{"id": self.product.pk, "size": "M", "quantity": 1}],
@@ -484,6 +493,40 @@ class StoreApiTests(APITestCase):
         self.assertEqual(Order.objects.count(), 0)
         self.product.refresh_from_db()
         self.assertEqual(self.product.stock["M"], 5)
+
+    @override_settings(MBANK_PAYMENT_INSTRUCTIONS="")
+    def test_mobile_wallet_order_is_rejected_without_instructions(self):
+        response = self.client.post("/api/orders", {
+            "customer": "Test Customer",
+            "email": "customer@example.com",
+            "phone": "+996 555 000 000",
+            "address": "Bishkek",
+            "policyConsent": True,
+            "delivery": "courier",
+            "payment": "mbank",
+            "items": [{"id": self.product.pk, "size": "M", "quantity": 1}],
+        }, format="json")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(Order.objects.count(), 0)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock["M"], 5)
+
+    @override_settings(MBANK_PAYMENT_INSTRUCTIONS="MBANK: +996 700 000 000")
+    def test_mobile_wallet_order_is_accepted_when_configured(self):
+        response = self.client.post("/api/orders", {
+            "customer": "Test Customer",
+            "email": "customer@example.com",
+            "phone": "+996 555 000 000",
+            "address": "Bishkek",
+            "policyConsent": True,
+            "delivery": "courier",
+            "payment": "mbank",
+            "items": [{"id": self.product.pk, "size": "M", "quantity": 1}],
+        }, format="json")
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["order"]["payment"], "mbank")
 
     @override_settings(
         STRIPE_ENABLED=True,
@@ -519,6 +562,7 @@ class StoreApiTests(APITestCase):
                 "email": "customer@example.com",
                 "phone": "+996 555 000 000",
                 "address": "Bishkek",
+                "policyConsent": True,
                 "delivery": "courier",
                 "payment": "stripe",
                 "items": [{"id": self.product.pk, "size": "M", "quantity": 1}],
@@ -534,6 +578,7 @@ class StoreApiTests(APITestCase):
                 "client_reference_id": str(order.pk),
                 "payment_status": "paid",
                 "payment_intent": "pi_test_example",
+                "id": "cs_test_example", "amount_total": order.total * 100, "currency": "usd",
             }},
         }
         expired_event = {
@@ -541,6 +586,7 @@ class StoreApiTests(APITestCase):
             "data": {"object": {
                 "metadata": {"order_id": str(order.pk)},
                 "client_reference_id": str(order.pk),
+                "id": "cs_test_example", "amount_total": order.total * 100, "currency": "usd",
             }},
         }
         with (

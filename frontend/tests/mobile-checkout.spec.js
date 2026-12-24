@@ -15,7 +15,10 @@ for (const width of [320, 390]) {
     await page.route("**/api/**", async route => {
       const path = new URL(route.request().url()).pathname;
       let body = {};
-      if (path === "/api/config") body = { configured: true };
+      if (path === "/api/config") body = {
+        configured: true,
+        mbankPaymentInstructions: width === 390 ? "MBANK: +996 700 000 000" : "",
+      };
       if (path === "/api/products") body = { products: [product], page: 1, pages: 1 };
       if (path === "/api/reviews") body = [];
       if (path === "/api/orders") {
@@ -32,6 +35,14 @@ for (const width of [320, 390]) {
     await page.locator("#checkoutOpen").click();
     const modal = page.locator("#checkoutModal");
     await expect(modal).toHaveClass(/open/);
+    const mbank = modal.locator('[name="payment"][value="mbank"]');
+    if (width === 390) {
+      await expect(mbank).toBeVisible();
+      await mbank.check();
+      await expect(modal.locator("#mbankPaymentInstructions")).toContainText("+996 700 000 000");
+    } else {
+      await expect(mbank).toBeHidden();
+    }
     expect(await modal.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
     await modal.locator('[name="name"]').fill("Тест");
     await modal.locator('[name="email"]').fill("test@example.com");

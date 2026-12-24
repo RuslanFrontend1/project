@@ -2,7 +2,7 @@
 
 Магазин разделён на независимые части:
 
-- `frontend/` — React-магазин на Vite и отдельная HTML-админка. Для переноса на Cloudflare Workers см. [инструкцию](CLOUDFLARE.md). Конфигурация Netlify сохранена.
+- `frontend/` — React-магазин на Vite и отдельная HTML-админка. Публикация настроена на Cloudflare Workers; см. [инструкцию](CLOUDFLARE.md).
 - `backend/` — Django REST API и PostgreSQL, размещаемые на Render.
 
 Фронтенд вызывает Django API по адресу из `frontend/public/config.js`. Секреты хранятся только в локальном `backend/.env` или в настройках окружения Render.
@@ -55,23 +55,23 @@
 1. Создайте PostgreSQL database в Render и скопируйте **Internal Database URL**.
 2. Создайте Web Service из этого репозитория по `render.yaml`, указав Render URL базы в переменной `DATABASE_URL`. Текущий API-адрес: `https://project-bj2y.onrender.com`; если Render назначит другой адрес, обновите `frontend/public/config.js`.
 3. Добавьте `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID` в переменные окружения Render, если нужны уведомления. Не добавляйте их во фронтенд.
-4. При первом запуске сервис выполнит миграции и заполнит пустой каталог командой `seed_products`.
-5. Создайте администратора командой Render Shell: `python manage.py createsuperuser`.
+4. При первом запуске сервис выполнит миграции. Демо-каталог автоматически не создаётся; добавьте товары в админке после настройки администратора.
+5. Для автоматического создания администратора задайте `DJANGO_SUPERUSER_EMAIL` и `DJANGO_SUPERUSER_PASSWORD`. Команда не меняет существующий аккаунт. Если значения не заданы, создайте администратора в Render Shell командой `python manage.py createsuperuser`.
 6. Проверьте `https://<ваш-api>.onrender.com/api/health` — ответ должен содержать `"ok": true` и `"database": "ok"`.
 
-Для кодов входа на бесплатном Render можно использовать Resend через HTTPS API: создайте API key в Resend, подтвердите домен отправителя и задайте в Render `RESEND_API_KEY` и `DEFAULT_FROM_EMAIL` (адрес с подтверждённого домена). Ключ храните только в Render Environment, не в репозитории. При наличии `RESEND_API_KEY` приложение отправляет письма через Resend; иначе использует Gmail API, затем Brevo или SMTP. Для Gmail API включите Gmail API в Google Cloud, создайте OAuth-клиент, получите refresh token с областью `https://www.googleapis.com/auth/gmail.send` и задайте в Render `EMAIL_HOST_USER`, `GMAIL_API_CLIENT_ID`, `GMAIL_API_CLIENT_SECRET` и `GMAIL_API_REFRESH_TOKEN`. `EMAIL_HOST_USER`/`DEFAULT_FROM_EMAIL` должны соответствовать почтовому ящику Gmail, выдавшему разрешение. SMTP с паролем приложения подходит только для хостинга, где исходящие SMTP-порты доступны: Render Free блокирует порты `465` и `587`.
+Для кодов входа на бесплатном Render можно использовать Resend через HTTPS API: создайте API key, подтвердите домен отправителя, которым вы владеете, и задайте в Render `RESEND_API_KEY` и `DEFAULT_FROM_EMAIL` с адресом этого домена. `gmail.com` нельзя добавить как свой домен отправки: Resend требует подтвердить DNS-записи домена ([инструкция Resend для Cloudflare DNS](https://resend.com/docs/guides/dns/cloudflare)). Ключ храните только в Render Environment, не в репозитории. Приложение пробует настроенные почтовые провайдеры. Для Gmail API включите Gmail API в Google Cloud, создайте OAuth-клиент, получите refresh token с областью `https://www.googleapis.com/auth/gmail.send` и задайте в Render `EMAIL_HOST_USER`, `GMAIL_API_CLIENT_ID`, `GMAIL_API_CLIENT_SECRET` и `GMAIL_API_REFRESH_TOKEN`. `EMAIL_HOST_USER`/`DEFAULT_FROM_EMAIL` должны соответствовать почтовому ящику Gmail, выдавшему разрешение.
 
-`render.yaml` не создаёт платную базу автоматически: тариф PostgreSQL выберите в Render отдельно. У бесплатных тарифов могут быть ограничения хранения, времени работы и доступности.
+`render.yaml` не создаёт базу данных автоматически. Важно: [бесплатная PostgreSQL-база Render истекает через 30 дней](https://render.com/docs/free#free-postgres), а после истечения данные удаляются после льготного периода. Простое создание новой базы повторяет эту проблему. Если бюджет строго $0, можно подключить совместимую PostgreSQL-базу другого провайдера; например, [Neon Free](https://neon.com/docs/introduction/plans) сейчас включает до 1 ГБ на проект и 100 CU-часов в месяц, но останавливает compute после 5 минут простоя и ограничивает egress. Перед переключением экспортируйте текущую базу и измените `DATABASE_URL` в Render. Бесплатные планы подходят для демонстрации и тестов, но не гарантируют постоянную доступность или резервные копии для магазина.
 
-### Фронтенд на Netlify
+### Фронтенд на Cloudflare Workers
 
-`netlify.toml` публикует только папку `frontend/`. После создания Render API:
+`frontend/wrangler.jsonc` публикует только собранную папку `frontend/dist/`. После создания Render API:
 
 1. Проверьте `apiBaseUrl` в `frontend/public/config.js`.
-2. Разверните корень репозитория на Netlify.
-3. Убедитесь, что адрес сайта совпадает с `FRONTEND_ORIGINS` у Render. Если адрес Netlify отличается, обновите переменную и перезапустите Render-сервис.
+2. Разверните корень `frontend/` на Cloudflare Workers, выполнив `npm run build` и `npx wrangler deploy`.
+3. Убедитесь, что адрес Workers совпадает с `FRONTEND_BASE_URL` и `FRONTEND_ORIGINS` у Render. Если адрес отличается, обновите обе переменные и перезапустите Render-сервис.
 
-Пункты верхнего меню открывают отдельные маршруты (`/collection`, `/story`, `/reviews`, `/faq`, `/atelier`); Netlify перенаправляет их на React-приложение без смены URL. Документы магазина доступны по `/terms`, `/delivery`, `/returns` и `/privacy`; сейчас это черновики с незаполненными данными, перед публикацией их нужно проверить и заполнить.
+Пункты верхнего меню открывают отдельные маршруты (`/collection`, `/story`, `/reviews`, `/faq`, `/atelier`); Workers направляет их в React-приложение без смены URL. Документы магазина доступны по `/terms`, `/delivery`, `/returns` и `/privacy`; перед запуском реальных продаж проверьте и заполните их данными продавца.
 
 ## Основные API-маршруты
 
@@ -87,7 +87,11 @@
 
 Остатки у новых товаров начинаются с нуля, поэтому перед продажей администратор должен указать количество по каждому размеру и статус товара в панели управления. Заказ резервирует остатки; отмена заказа или завершение неудачной Stripe-сессии возвращает их.
 
-Stripe Checkout выключен по умолчанию. Для тестовой настройки задайте `STRIPE_ENABLED=true`, тестовый `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` и валюту, поддерживаемую Stripe для вашего аккаунта. Добавьте webhook `https://<ваш-api>.onrender.com/api/payments/stripe/webhook` для событий Checkout Session. Для реальных списаний дополнительно требуется `STRIPE_LIVE_PAYMENTS_ENABLED=true`; сначала подтвердите страну регистрации продавца и поддержку валюты у Stripe. Не включайте live-режим только заменой ключа. Пока провайдер не настроен, вариант оплаты картой недоступен.
+Stripe Checkout выключен по умолчанию. Для тестовой настройки задайте `STRIPE_ENABLED=true`, тестовый `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` и валюту, поддерживаемую Stripe для вашего аккаунта. Добавьте webhook `https://<ваш-api>.onrender.com/api/payments/stripe/webhook` для событий Checkout Session. Для реальных списаний дополнительно требуется `STRIPE_LIVE_PAYMENTS_ENABLED=true`. В [списке доступных стран Stripe](https://stripe.com/global) Кыргызстан сейчас отсутствует, поэтому местный продавец не может открыть стандартный Stripe-аккаунт. Не включайте live-режим только заменой ключа. Пока провайдер не настроен, вариант оплаты картой недоступен.
+
+MBANK / O!Деньги показывается покупателям только после задания `MBANK_PAYMENT_INSTRUCTIONS` в Render. В значение поместите актуальные инструкции перевода, которые можно публиковать клиентам. После настройки администратор подтверждает оплату вручную в панели заказов.
+
+MBANK / O!Деньги показывается покупателям только после задания `MBANK_PAYMENT_INSTRUCTIONS` в Render. В значение поместите актуальные инструкции перевода, которые можно публиковать клиентам. После настройки администратор подтверждает оплату вручную в панели заказов.
 
 Письма покупателям о принятии заказа, оплате и изменении статуса используют те же настройки email, что и письма восстановления пароля. Если email не настроен или отправка не удалась, приложение явно сообщит об этом.
 

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Sitemap: https://project-bj2y.onrender.com/api/sitemap.xml

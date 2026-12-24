@@ -5,6 +5,7 @@
     const fields = form.querySelector('.editor-fields');
     const image = form.elements.image;
     const stock = form.elements.stock;
+    const customSizes = form.elements.customSizes;
     const sizes = [...form.querySelectorAll('[name="sizes"]')];
     const stockGroup = stock.closest('.form-group');
     const stockGrid = document.createElement('div');
@@ -58,22 +59,27 @@
     previewImage.addEventListener('load', () => { previewImage.hidden = false; });
     previewImage.addEventListener('error', () => { previewImage.hidden = true; });
 
+    function selectedSizes() {
+      const standard = sizes.filter(size => size.checked).map(size => size.value);
+      const custom = customSizes.value.split(',').map(size => size.trim().replace(/\s+/g, ' ').toUpperCase()).filter(Boolean);
+      return [...new Set([...standard, ...custom])];
+    }
     function syncStock() {
-      stock.value = sizes.filter(s => s.checked).map(s => s.value + ': ' + (quantities.get(s.value)?.value || 0)).join(', ');
+      stock.value = selectedSizes().map(size => size + ': ' + (quantities.get(size)?.value || 0)).join(', ');
     }
     function renderStock(values = {}) {
       const previous = new Map([...quantities].map(([size, input]) => [size, input.value]));
       quantities.clear();
       stockGrid.replaceChildren();
-      for (const size of sizes.filter(s => s.checked)) {
+      for (const size of selectedSizes()) {
         const label = document.createElement('label');
-        label.textContent = size.value;
+        label.textContent = size;
         const input = document.createElement('input');
         input.type = 'number'; input.min = '0'; input.max = '100000'; input.step = '1'; input.required = true;
-        input.value = String(values[size.value] ?? previous.get(size.value) ?? 0);
-        input.setAttribute('aria-label', 'Остаток ' + size.value);
+        input.value = String(values[size] ?? previous.get(size) ?? 0);
+        input.setAttribute('aria-label', 'Остаток ' + size);
         input.addEventListener('input', syncStock);
-        label.append(input); stockGrid.append(label); quantities.set(size.value, input);
+        label.append(input); stockGrid.append(label); quantities.set(size, input);
       }
       if (!quantities.size) stockGrid.textContent = 'Выберите хотя бы один размер.';
       syncStock();
@@ -86,7 +92,7 @@
       file.value = ''; uploadButton.disabled = true;
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       previewUrl = '';
-      renderStock(Object.fromEntries(sizes.map(size => [size.value, Number(product.stock?.[size.value]) || 0])));
+      renderStock(Object.fromEntries(selectedSizes().map(size => [size, Number(product.stock?.[size]) || 0])));
       updatePreview();
     }
     function localized() {
@@ -101,6 +107,7 @@
       return { name, description };
     }
     sizes.forEach(input => input.addEventListener('change', () => renderStock()));
+    customSizes.addEventListener('input', () => renderStock());
     form.addEventListener('input', event => {
       if (event.target === image && previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ''; }
       updatePreview();

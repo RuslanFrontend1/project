@@ -2,12 +2,13 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from .models import PasswordResetCode, Product, User
+from .views import reset_digest
 
 
 class CodeVerificationTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_superuser("admin@example.com", "Strong-password-123")
-        self.reset = PasswordResetCode.objects.create(user=self.admin, code="123456")
+        self.reset = PasswordResetCode.objects.create(user=self.admin, code=reset_digest(self.admin.pk, "123456"))
 
     def verify(self, code):
         return self.client.post("/api/auth/forgot/verify", {
@@ -26,7 +27,7 @@ class CodeVerificationTests(TestCase):
         self.assertEqual(self.verify("123456").status_code, 401)
 
     def test_older_code_is_not_accepted_after_new_code(self):
-        PasswordResetCode.objects.create(user=self.admin, code="654321")
+        PasswordResetCode.objects.create(user=self.admin, code=reset_digest(self.admin.pk, "654321"))
         self.assertEqual(self.verify("123456").status_code, 401)
         self.assertEqual(self.verify("654321").status_code, 200)
 
@@ -49,7 +50,15 @@ class ProductEditorTests(TestCase):
         self.assertEqual([p["id"] for p in response.json()["products"]], ["one"])
         response = self.client.get("/api/products", {"available": "1"})
         self.assertEqual({p["id"] for p in response.json()["products"]}, {"one", "two", "three"})
-        self.assertEqual(self.client.get("/api/products", {"size": "XXL"}).status_code, 400)
+        Product.objects.create(
+            id="custom-size", category="knitwear", name={"ru": "Костюм"},
+            description={"ru": "Описание"}, price=12000,
+            image="https://example.com/custom-size.jpg", sizes=["XXL"],
+            stock={"XXL": 2}, availability_status="available",
+        )
+        custom_size = self.client.get("/api/products", {"size": "XXL"})
+        self.assertEqual(custom_size.status_code, 200)
+        self.assertEqual([product["id"] for product in custom_size.json()["products"]], ["custom-size"])
 
     def test_public_detail_and_admin_update_without_trailing_slash(self):
         admin = User.objects.create_superuser("admin@example.com", "Strong-password-123")

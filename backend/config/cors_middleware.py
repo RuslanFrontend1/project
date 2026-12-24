@@ -14,12 +14,18 @@ class SimpleCORSMiddleware(MiddlewareMixin):
 
         if origin in allowed_origins or allow_all:
             response["Access-Control-Allow-Origin"] = origin if origin in allowed_origins else "*"
-            response["Access-Control-Allow-Credentials"] = "true"
-            response["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Requested-With"
+            response["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Requested-With, Idempotency-Key"
             response["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
 
         if request.method == "OPTIONS":
             response["Content-Length"] = "0"
             response.status_code = 200
+
+        if request.path.startswith("/api/"):
+            response["Cache-Control"] = "no-store, private"
+            response["X-Content-Type-Options"] = "nosniff"
+            response["X-Frame-Options"] = "DENY"
+            response["Referrer-Policy"] = "no-referrer"
+            response["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
 
         return response

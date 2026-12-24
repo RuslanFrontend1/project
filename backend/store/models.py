@@ -43,6 +43,11 @@ class User(AbstractUser):
 
 
 class Product(models.Model):
+    class Publication(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+        ARCHIVED = "archived", "Archived"
+
     class Category(models.TextChoices):
         OUTERWEAR = "outerwear", "Outerwear"
         SUITS = "suits", "Suits"
@@ -58,11 +63,14 @@ class Product(models.Model):
         UNAVAILABLE = "unavailable", "Unavailable"
 
     id = models.CharField(primary_key=True, max_length=80)
-    category = models.CharField(max_length=20, choices=Category.choices)
+    category = models.CharField(max_length=40)
     name = models.JSONField()
     description = models.JSONField()
     price = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     image = models.URLField(max_length=1000)
+    gallery = models.JSONField(default=list)
+    sku = models.CharField(max_length=80, blank=True)
+    publication = models.CharField(max_length=12, choices=Publication.choices, default=Publication.PUBLISHED)
     sizes = models.JSONField(default=list)
     stock = models.JSONField(default=dict)
     availability_status = models.CharField(
@@ -79,6 +87,7 @@ class Product(models.Model):
     )
     reviews_count = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created_at", "id"]
@@ -141,8 +150,14 @@ class Order(models.Model):
         default=PaymentStatus.PENDING,
     )
     stripe_checkout_session_id = models.CharField(max_length=255, blank=True)
+    checkout_url = models.URLField(max_length=2000, blank=True)
     stripe_payment_intent_id = models.CharField(max_length=255, blank=True)
     stock_released = models.BooleanField(default=False)
+    request_key = models.CharField(max_length=80, unique=True, null=True, blank=True)
+    request_hash = models.CharField(max_length=64, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    policy_accepted_at = models.DateTimeField(null=True, blank=True)
+    policy_version = models.CharField(max_length=32, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -176,7 +191,7 @@ class Subscriber(models.Model):
 
 class PasswordResetCode(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="reset_codes")
-    code = models.CharField(max_length=6)
+    code = models.CharField(max_length=128)
     created_at = models.DateTimeField(auto_now_add=True)
     used = models.BooleanField(default=False)
     failed_attempts = models.PositiveSmallIntegerField(default=0)
@@ -185,7 +200,23 @@ class PasswordResetCode(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.user.email} — {self.code}"
+        return f"Reset code for user {self.user_id}"
+
+
+class SecurityWindow(models.Model):
+    key = models.CharField(max_length=64, primary_key=True)
+    started_at = models.DateTimeField()
+    count = models.PositiveIntegerField(default=0)
+
+
+class AuditEvent(models.Model):
+    actor = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    action = models.CharField(max_length=40)
+    subject = models.CharField(max_length=100)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
 
 
 class Review(models.Model):

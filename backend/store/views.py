@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import http.client
 import json
 import logging
@@ -13,18 +14,22 @@ from datetime import date, timedelta
 from decimal import Decimal
 from email.message import EmailMessage
 from email.policy import SMTP
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 from urllib.parse import urlencode
+from xml.sax.saxutils import escape as xml_escape
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.models import Avg, Count, Q, Sum
 from django.http import Http404
+from django.http import HttpResponse
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -34,15 +39,16 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 import stripe
 
-from .models import Booking, Order, PasswordResetCode, Product, Review, Subscriber
+from .models import AuditEvent, Booking, Order, PasswordResetCode, Product, Review, SecurityWindow, Subscriber
 
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
-VALID_SIZES = {"XS", "S", "M", "L"}
+VALID_SIZE_PATTERN = re.compile(r"[A-Z0-9][A-Z0-9 /_-]{0,11}")
 VISIT_TIMES = {"11:00", "12:30", "14:00", "15:30", "17:00", "18:30"}
 FREE_SHIPPING_THRESHOLD = 20000
 COURIER_SHIPPING = 300
+ORDER_POLICY_VERSION = "2026-12-v1"
 
 
 def api_error(message, http_status=status.HTTP_400_BAD_REQUEST):
@@ -75,6 +81,9 @@ def product_payload(product):
         "description": product.description,
         "price": product.price,
         "image": product.image,
+        "gallery": product.gallery,
+        "sku": product.sku,
+        "publication": product.publication,
         "sizes": product.sizes,
         "stock": product.stock if isinstance(product.stock, dict) else {},
         "availability_status": product.availability_status,
@@ -90,7 +99,8 @@ def valid_product_data(data):
         return None, "Product data is invalid."
     name = data.get("name")
     description = data.get("description")
-    category = data.get("category")
+    raw_category = data.get("category")
+    category = " ".join(raw_category.strip().split()) if isinstance(raw_category, str) else ""
     badge = data.get("badge", "")
     image = data.get("image")
     sizes = data.get("sizes")
@@ -101,9 +111,11 @@ def valid_product_data(data):
     ):
         return None, "Product price must be a positive whole number."
     price = int(raw_price)
+    if price > 100000000:
+        return None, "Product price is too large."
     image_url = urlparse(image if isinstance(image, str) else "")
     normalized_sizes = (
-        list(dict.fromkeys(size.upper() for size in sizes if isinstance(size, str)))
+        list(dict.fromkeys(" ".join(size.upper().split()) for size in sizes if isinstance(size, str)))
         if isinstance(sizes, list)
         else []
     )
@@ -125,8 +137,21 @@ def valid_product_data(data):
                 return None, "Product stock must contain non-negative whole numbers."
             stock[size] = quantity
     availability_status = data.get("availability_status")
+    gallery = data.get("gallery", [])
+    sku = data.get("sku", "")
+    publication = data.get("publication", Product.Publication.PUBLISHED)
     if (
-        category not in Product.Category.values
+        not isinstance(gallery, list) or len(gallery) > 12
+        or any(not isinstance(url, str) or len(url) > 1000 or urlparse(url).scheme != "https"
+               or not urlparse(url).netloc for url in gallery)
+        or not isinstance(sku, str) or len(sku.strip()) > 80
+        or publication not in Product.Publication.values
+    ):
+        return None, "Product gallery, SKU or publication status is invalid."
+    if (
+        not category
+        or len(category) > 40
+        or any(ord(character) < 32 for character in category)
         or not isinstance(name, dict)
         or not isinstance(description, dict)
         or not isinstance(name.get("ru"), str)
@@ -139,8 +164,12 @@ def valid_product_data(data):
         or image_url.scheme != "https"
         or not image_url.netloc
         or not isinstance(sizes, list)
-        or not sizes
-        or any(not isinstance(size, str) or size.upper() not in VALID_SIZES for size in sizes)
+        or not 1 <= len(sizes) <= 20
+        or any(
+            not isinstance(size, str)
+            or not VALID_SIZE_PATTERN.fullmatch(" ".join(size.upper().split()))
+            for size in sizes
+        )
         or not isinstance(badge, str)
         or badge not in {"", *Product.Badge.values}
         or availability_status is not None
@@ -156,6 +185,12 @@ def valid_product_data(data):
         "sizes": normalized_sizes,
         "badge": badge,
     }
+    if "gallery" in data:
+        values["gallery"] = list(dict.fromkeys(gallery))
+    if "sku" in data:
+        values["sku"] = sku.strip()
+    if "publication" in data:
+        values["publication"] = publication
     if raw_stock is not None:
         values["stock"] = stock
     if availability_status is not None:
@@ -165,6 +200,29 @@ def valid_product_data(data):
 
 def require_admin(request):
     return bool(request.user and request.user.is_authenticated and (request.user.is_staff or request.user.is_superuser))
+
+
+def audit(request, action, subject):
+    AuditEvent.objects.create(actor=request.user if request.user.is_authenticated else None,
+                              action=action, subject=str(subject)[:100])
+
+
+def reset_digest(user_id, code):
+    return salted_hmac("store.password-reset", f"{user_id}:{code}", algorithm="sha256").hexdigest()
+
+
+def auth_rate_allowed(scope, identity, limit=12):
+    key = salted_hmac("store.security-window", f"{scope}:{identity}", algorithm="sha256").hexdigest()
+    now = timezone.now()
+    with transaction.atomic():
+        window, _ = SecurityWindow.objects.select_for_update().get_or_create(key=key, defaults={"started_at": now})
+        if window.started_at <= now - timedelta(minutes=15):
+            window.started_at, window.count = now, 0
+        if window.count >= limit:
+            return False
+        window.count += 1
+        window.save(update_fields=["started_at", "count"])
+    return True
 
 
 def valid_email(value):
@@ -486,6 +544,32 @@ def release_order_stock(order):
         locked_order.save(update_fields=["stock_released"])
 
 
+def expire_unpaid_orders():
+    """Release expired manual reservations. Stripe expiry is confirmed by its webhook."""
+    ids = list(Order.objects.filter(expires_at__lte=timezone.now(), status=Order.Status.NEW,
+                                    payment_status=Order.PaymentStatus.PENDING)
+               .exclude(payment=Order.Payment.STRIPE).values_list("pk", flat=True)[:100])
+    for pk in ids:
+        with transaction.atomic():
+            order = Order.objects.select_for_update().get(pk=pk)
+            if order.status == Order.Status.NEW and order.payment_status == Order.PaymentStatus.PENDING:
+                order.status = Order.Status.CANCELLED
+                order.payment_status = Order.PaymentStatus.FAILED
+                order.save(update_fields=["status", "payment_status"])
+                release_order_stock(order)
+    return len(ids)
+
+
+def replay_order(order, request_hash):
+    if not secrets.compare_digest(order.request_hash, request_hash):
+        return api_error("This request key was used for a different order.", status.HTTP_409_CONFLICT)
+    if order.status == Order.Status.CANCELLED or order.payment_status == Order.PaymentStatus.FAILED:
+        return api_error("The previous checkout attempt was cancelled. Please submit the order again.", status.HTTP_409_CONFLICT)
+    if order.payment == Order.Payment.STRIPE and not order.checkout_url:
+        return api_error("Payment is being prepared. Please retry shortly.", status.HTTP_409_CONFLICT)
+    return Response({"order": order_payload(order), "checkoutUrl": order.checkout_url or None})
+
+
 def order_payload(order):
     return {
         "id": str(order.pk),
@@ -535,6 +619,7 @@ def config(request):
         "emailConfigured": email_service_configured(),
         "stripeConfigured": stripe_is_configured(),
         "stripeCurrency": settings.STRIPE_CURRENCY.upper(),
+        "mbankPaymentInstructions": settings.MBANK_PAYMENT_INSTRUCTIONS,
     })
 
 
@@ -576,19 +661,23 @@ def products(request):
         values.setdefault("stock", {size: 0 for size in values["sizes"]})
         values["id"] = product_id
         product = Product.objects.create(**values)
+        audit(request, "product.created", product.pk)
         return Response(product_payload(product), status=status.HTTP_201_CREATED)
 
+    expire_unpaid_orders()
     queryset = Product.objects.all()
+    if request.query_params.get("include") != "all" or not require_admin(request):
+        queryset = queryset.filter(publication=Product.Publication.PUBLISHED)
     category = request.query_params.get("category", "all")
     if category != "all":
-        if category not in Product.Category.values:
+        if not category.strip() or len(category) > 40 or any(ord(character) < 32 for character in category):
             return api_error("Product category is invalid.")
         queryset = queryset.filter(category=category)
 
-    size = request.query_params.get("size", "").upper()
+    size = " ".join(request.query_params.get("size", "").upper().split())
     available = request.query_params.get("available", "")
     max_price = request.query_params.get("maxPrice", "")
-    if size and size not in VALID_SIZES:
+    if size and not VALID_SIZE_PATTERN.fullmatch(size):
         return api_error("Product size is invalid.")
     if available not in ("", "1"):
         return api_error("Availability filter is invalid.")
@@ -601,10 +690,13 @@ def products(request):
         if size:
             queryset = queryset.filter(**{f"stock__{size}__gt": 0})
         else:
-            stock_filter = Q()
-            for valid_size in VALID_SIZES:
-                stock_filter |= Q(**{f"stock__{valid_size}__gt": 0})
-            queryset = queryset.filter(stock_filter)
+            matching_ids = [
+                product.pk
+                for product in queryset.only("pk", "stock").iterator(chunk_size=200)
+                if isinstance(product.stock, dict)
+                and any(isinstance(quantity, int) and quantity > 0 for quantity in product.stock.values())
+            ]
+            queryset = queryset.filter(pk__in=matching_ids)
 
     search = request.query_params.get("search", "").strip()[:100]
     if search:
@@ -654,10 +746,14 @@ def product_detail(request, product_id):
         raise Http404("Product not found.") from error
 
     if request.method == "GET":
+        if product.publication != Product.Publication.PUBLISHED and not require_admin(request):
+            raise Http404("Product not found.")
         return Response(product_payload(product))
 
     if request.method == "DELETE":
-        product.delete()
+        product.publication = Product.Publication.ARCHIVED
+        product.save(update_fields=["publication", "updated_at"])
+        audit(request, "product.archived", product.pk)
         return Response({"deleted": True})
 
     values, error = valid_product_data(request.data)
@@ -666,6 +762,7 @@ def product_detail(request, product_id):
     for field, value in values.items():
         setattr(product, field, value)
     product.save(update_fields=list(values))
+    audit(request, "product.updated", product.pk)
     return Response(product_payload(product))
 
 
@@ -731,6 +828,8 @@ def orders(request):
     delivery = data.get("delivery")
     payment = data.get("payment")
     raw_items = data.get("items")
+    if data.get("policyConsent") is not True:
+        return api_error("Please accept the store policies before placing the order.")
     if (
         not isinstance(customer, str)
         or not customer.strip()
@@ -754,6 +853,26 @@ def orders(request):
             "Card payments are not configured for this store.",
             status.HTTP_503_SERVICE_UNAVAILABLE,
         )
+    if payment == Order.Payment.MBANK and not settings.MBANK_PAYMENT_INSTRUCTIONS:
+        return api_error(
+            "Mobile wallet payments are not configured for this store.",
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    idempotency_key = request.headers.get("Idempotency-Key", "")
+    if idempotency_key and not re.fullmatch(r"[A-Za-z0-9_-]{32,80}", idempotency_key):
+        return api_error("Invalid request key.")
+    request_hash = hashlib.sha256(json.dumps({
+        "customer": customer, "email": email, "phone": phone, "address": address,
+        "delivery": delivery, "payment": payment, "items": raw_items,
+        "policyConsent": data.get("policyConsent") is True,
+        "user": request.user.pk if request.user.is_authenticated else None,
+    }, sort_keys=True, ensure_ascii=False).encode()).hexdigest() if idempotency_key else ""
+    if idempotency_key:
+        previous = Order.objects.filter(request_key=idempotency_key).first()
+        if previous:
+            return replay_order(previous, request_hash)
+    expire_unpaid_orders()
 
     product_ids = [item.get("id") for item in raw_items if isinstance(item, dict)]
     if len(product_ids) != len(raw_items) or any(not isinstance(item, str) for item in product_ids):
@@ -763,6 +882,10 @@ def orders(request):
             product.pk: product
             for product in Product.objects.select_for_update().filter(pk__in=product_ids)
         }
+        if idempotency_key:
+            previous = Order.objects.filter(request_key=idempotency_key).first()
+            if previous:
+                return replay_order(previous, request_hash)
         items = []
         reserved = {}
         for raw_item in raw_items:
@@ -770,7 +893,7 @@ def orders(request):
             size = raw_item.get("size")
             quantity = raw_item.get("quantity")
             if (
-                not product
+                not product or product.publication != Product.Publication.PUBLISHED
                 or size not in product.sizes
                 or isinstance(quantity, bool)
                 or not isinstance(quantity, int)
@@ -778,8 +901,8 @@ def orders(request):
             ):
                 return api_error("An item in this order is invalid.")
 
-            key = (product.pk, size)
-            requested_quantity = reserved.get(key, 0) + quantity
+            inventory_key = (product.pk, size)
+            requested_quantity = reserved.get(inventory_key, 0) + quantity
             stock = product.stock if isinstance(product.stock, dict) else {}
             if (
                 product.availability_status != Product.Availability.AVAILABLE
@@ -790,7 +913,7 @@ def orders(request):
                     "A selected size is unavailable in the requested quantity.",
                     status.HTTP_409_CONFLICT,
                 )
-            reserved[key] = requested_quantity
+            reserved[inventory_key] = requested_quantity
             items.append({
                 "id": product.pk,
                 "name": product.name,
@@ -805,21 +928,36 @@ def orders(request):
             if delivery == Order.Delivery.PICKUP or subtotal >= FREE_SHIPPING_THRESHOLD
             else COURIER_SHIPPING
         )
+        if subtotal + shipping > 2000000000:
+            return api_error("Order total is too large.")
         order_number = f"VV-{uuid.uuid4().hex[:12].upper()}"
-        order = Order.objects.create(
-            order_number=order_number,
-            user=request.user if request.user.is_authenticated else None,
-            customer=customer.strip(),
-            email=email.strip().lower(),
-            phone=phone.strip(),
-            address=address.strip() if isinstance(address, str) else "",
-            delivery=delivery,
-            payment=payment,
-            items=items,
-            subtotal=subtotal,
-            shipping=shipping,
-            total=subtotal + shipping,
-        )
+        try:
+            with transaction.atomic():
+                order = Order.objects.create(
+                    order_number=order_number,
+                    user=request.user if request.user.is_authenticated else None,
+                    customer=customer.strip(),
+                    email=email.strip().lower(),
+                    phone=phone.strip(),
+                    address=address.strip() if isinstance(address, str) else "",
+                    delivery=delivery,
+                    payment=payment,
+                    items=items,
+                    subtotal=subtotal,
+                    shipping=shipping,
+                    total=subtotal + shipping,
+                    request_key=idempotency_key or None,
+                    request_hash=request_hash,
+                    expires_at=timezone.now() + timedelta(hours=24) if payment != Order.Payment.STRIPE else None,
+                    policy_accepted_at=timezone.now(),
+                    policy_version=ORDER_POLICY_VERSION,
+                )
+        except IntegrityError:
+            if idempotency_key:
+                previous = Order.objects.filter(request_key=idempotency_key).first()
+                if previous:
+                    return replay_order(previous, request_hash)
+            raise
         for (product_id, size), quantity in reserved.items():
             product = catalog[product_id]
             stock = dict(product.stock) if isinstance(product.stock, dict) else {}
@@ -856,6 +994,7 @@ def orders(request):
         try:
             stripe_session = stripe.checkout.Session.create(
                 api_key=settings.STRIPE_SECRET_KEY,
+                idempotency_key=f"vv-checkout-{order.pk}",
                 mode="payment",
                 customer_email=order.email,
                 client_reference_id=str(order.pk),
@@ -885,7 +1024,8 @@ def orders(request):
                 status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         order.stripe_checkout_session_id = stripe_session.id
-        order.save(update_fields=["stripe_checkout_session_id"])
+        order.checkout_url = stripe_session.url
+        order.save(update_fields=["stripe_checkout_session_id", "checkout_url"])
         checkout_url = stripe_session.url
 
     item_lines = [
@@ -932,6 +1072,49 @@ def orders(request):
     )
 
 
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def order_payment_status(request):
+    session_id = request.query_params.get("session_id", "")
+    if not isinstance(session_id, str) or not 20 <= len(session_id) <= 255:
+        return api_error("Payment session is invalid.", status.HTTP_400_BAD_REQUEST)
+    order = Order.objects.filter(
+        payment=Order.Payment.STRIPE,
+        stripe_checkout_session_id=session_id,
+    ).only("order_number", "status", "payment_status").first()
+    if order is None:
+        return api_error("Payment session was not found.", status.HTTP_404_NOT_FOUND)
+    response = Response({
+        "order_number": order.order_number,
+        "status": order.status,
+        "payment_status": order.payment_status,
+    })
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def sitemap(request):
+    base_url = settings.FRONTEND_BASE_URL.rstrip("/")
+    paths = ("/", "/collection", "/story", "/reviews", "/faq", "/atelier")
+    entries = [f"<url><loc>{xml_escape(base_url + path)}</loc></url>" for path in paths]
+    products = Product.objects.filter(publication=Product.Publication.PUBLISHED).only("pk", "updated_at")
+    for product in products.iterator(chunk_size=200):
+        location = f"{base_url}/product/{quote(product.pk, safe='')}"
+        entries.append(
+            f"<url><loc>{xml_escape(location)}</loc>"
+            f"<lastmod>{product.updated_at.date().isoformat()}</lastmod></url>"
+        )
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        + "".join(entries)
+        + "</urlset>"
+    )
+    return HttpResponse(body, content_type="application/xml; charset=utf-8")
+
+
 @csrf_exempt
 @api_view(["POST"])
 @permission_classes([AllowAny])
@@ -968,6 +1151,19 @@ def stripe_webhook(request):
             logger.error("Stripe event %s refers to an unknown order.", event_type)
             return Response({"received": True})
 
+        if (
+            order.payment != Order.Payment.STRIPE
+            or not order.stripe_checkout_session_id
+            or checkout_session.get("id") != order.stripe_checkout_session_id
+            or checkout_session.get("amount_total") != order.total * 100
+            or str(checkout_session.get("currency", "")).lower() != str(settings.STRIPE_CURRENCY).lower()
+        ):
+            if order.payment == Order.Payment.STRIPE and not order.stripe_checkout_session_id:
+                logger.warning("Stripe webhook arrived before checkout session %s was saved.", order.order_number)
+                return api_error("Checkout session is being saved. Please retry the event.", status.HTTP_503_SERVICE_UNAVAILABLE)
+            logger.error("Stripe session does not match order %s; manual review required.", order.order_number)
+            return api_error("Payment does not match the order.", status.HTTP_400_BAD_REQUEST)
+
         send_payment_email = False
         if event_type in {
             "checkout.session.completed",
@@ -975,6 +1171,9 @@ def stripe_webhook(request):
         } and checkout_session.get("payment_status") == "paid":
             with transaction.atomic():
                 order = Order.objects.select_for_update().get(pk=order.pk)
+                if order.stock_released or order.status == Order.Status.CANCELLED:
+                    logger.error("Payment received for cancelled order %s; manual reconciliation required.", order.order_number)
+                    return api_error("Cancelled order requires review.", status.HTTP_409_CONFLICT)
                 if order.payment_status != Order.PaymentStatus.PAID:
                     order.payment_status = Order.PaymentStatus.PAID
                     payment_intent = checkout_session.get("payment_intent")
@@ -1128,6 +1327,10 @@ def signup(request):
     if User.objects.filter(email__iexact=email.strip()).exists():
         return api_error("An account with this email already exists.", status.HTTP_409_CONFLICT)
     try:
+        validate_password(password, User(email=email.strip().lower(), display_name=name.strip()))
+    except ValidationError as error:
+        return api_error(" ".join(error.messages))
+    try:
         user = User.objects.create_user(
             email=email.strip().lower(),
             password=password,
@@ -1145,6 +1348,8 @@ def login(request):
     password = request.data.get("password")
     if not valid_email(email) or not isinstance(password, str):
         return api_error("Email and password are required.")
+    if not auth_rate_allowed("login", email.strip().lower()):
+        return api_error("Too many attempts. Try again in 15 minutes.", status.HTTP_429_TOO_MANY_REQUESTS)
     user = authenticate(request, email=email.strip().lower(), password=password)
     if user is None:
         return api_error("Email or password is incorrect.", status.HTTP_401_UNAUTHORIZED)
@@ -1160,11 +1365,25 @@ def refresh(request):
     if not isinstance(raw_token, str) or not raw_token:
         return api_error("A refresh token is required.")
     try:
-        old_token = RefreshToken(raw_token)
-        user = User.objects.get(pk=old_token["user_id"], is_active=True)
-        return Response(token_payload(user))
+        with transaction.atomic():
+            old_token = RefreshToken(raw_token)
+            user = User.objects.get(pk=old_token["user_id"], is_active=True)
+            old_token.blacklist()
+            return Response(token_payload(user))
     except (TokenError, User.DoesNotExist, KeyError):
         return api_error("The refresh token is invalid or expired.", status.HTTP_401_UNAUTHORIZED)
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def logout(request):
+    raw_token = request.data.get("refreshToken")
+    if isinstance(raw_token, str) and raw_token:
+        try:
+            RefreshToken(raw_token).blacklist()
+        except TokenError:
+            pass
+    return Response({"loggedOut": True})
 
 
 @api_view(["GET", "PATCH"])
@@ -1191,7 +1410,7 @@ def account_orders(request):
 def admin_stats(request):
     if not require_admin(request):
         return api_error("Administrator access is required.", status.HTTP_403_FORBIDDEN)
-    totals = Order.objects.aggregate(count=Count("id"), revenue=Sum("total"))
+    totals = Order.objects.aggregate(count=Count("id"), revenue=Sum("total", filter=Q(payment_status=Order.PaymentStatus.PAID)))
     return Response({
         "products": Product.objects.count(),
         "orders": totals["count"] or 0,
@@ -1243,20 +1462,30 @@ def admin_order_detail(request, order_id):
         raise Http404("Order not found.") from error
     if order.status == Order.Status.CANCELLED and new_status != Order.Status.CANCELLED:
         return api_error("A cancelled order cannot be reopened.")
-    if (
-        new_status == Order.Status.CANCELLED
-        and order.payment_status == Order.PaymentStatus.PAID
-    ):
-        return api_error(
-            "Refund the paid order in Stripe before cancelling it.",
-            status.HTTP_409_CONFLICT,
-        )
     if order.status == new_status:
         return Response({"id": str(order.pk), "status": order.status})
+    if new_status == Order.Status.CANCELLED and order.payment_status == Order.PaymentStatus.PAID:
+        return api_error("Record the refund before cancelling a paid order.", status.HTTP_409_CONFLICT)
+    if order.payment == Order.Payment.STRIPE and order.payment_status == Order.PaymentStatus.PENDING:
+        return api_error("Finish or cancel the active Stripe checkout before changing this order.", status.HTTP_409_CONFLICT)
+    allowed_transitions = {
+        Order.Status.NEW: {Order.Status.PROCESSING, Order.Status.CANCELLED},
+        Order.Status.PROCESSING: {
+            Order.Status.IN_TRANSIT, Order.Status.DELIVERED,
+            Order.Status.COMPLETED, Order.Status.CANCELLED,
+        },
+        Order.Status.IN_TRANSIT: {Order.Status.DELIVERED},
+        Order.Status.DELIVERED: {Order.Status.COMPLETED},
+        Order.Status.COMPLETED: set(),
+        Order.Status.CANCELLED: set(),
+    }
+    if new_status not in allowed_transitions.get(order.status, set()):
+        return api_error("This order status change is not allowed.", status.HTTP_409_CONFLICT)
     order.status = new_status
     order.save(update_fields=["status"])
     if new_status == Order.Status.CANCELLED:
         release_order_stock(order)
+    audit(request, "order.status", f"{order.order_number}:{new_status}")
     email_notification = send_store_email(
         order.email,
         f"Статус заказа {order.order_number} изменён",
@@ -1274,19 +1503,65 @@ def admin_order_detail(request, order_id):
 
 
 @api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def admin_mark_paid(request, order_id):
+    if not require_admin(request):
+        return api_error("Administrator access is required.", status.HTTP_403_FORBIDDEN)
+    with transaction.atomic():
+        try:
+            order = Order.objects.select_for_update().get(pk=order_id)
+        except Order.DoesNotExist as error:
+            raise Http404("Order not found.") from error
+        if order.payment == Order.Payment.STRIPE or order.status == Order.Status.CANCELLED:
+            return api_error("This payment cannot be marked manually.", status.HTTP_409_CONFLICT)
+        if order.payment_status != Order.PaymentStatus.PENDING:
+            return api_error("Payment is not pending.", status.HTTP_409_CONFLICT)
+        order.payment_status = Order.PaymentStatus.PAID
+        order.expires_at = None
+        order.save(update_fields=["payment_status", "expires_at"])
+        audit(request, "order.paid", order.order_number)
+    return Response(order_payload(order))
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def admin_mark_refunded(request, order_id):
+    if not require_admin(request):
+        return api_error("Administrator access is required.", status.HTTP_403_FORBIDDEN)
+    with transaction.atomic():
+        try:
+            order = Order.objects.select_for_update().get(pk=order_id)
+        except Order.DoesNotExist as error:
+            raise Http404("Order not found.") from error
+        if order.payment == Order.Payment.STRIPE:
+            return api_error("Record Stripe refunds through Stripe so its webhook can confirm them.", status.HTTP_409_CONFLICT)
+        if order.payment_status != Order.PaymentStatus.PAID:
+            return api_error("Only a paid order can be marked refunded.", status.HTTP_409_CONFLICT)
+        order.payment_status = Order.PaymentStatus.REFUNDED
+        order.save(update_fields=["payment_status"])
+        audit(request, "order.refunded", order.order_number)
+    return Response(order_payload(order))
+
+
+@api_view(["POST"])
 @permission_classes([AllowAny])
 def forgot_password(request):
     """Send a 6-digit reset code to the user's email."""
     email = request.data.get("email", "").strip().lower()
     if not valid_email(email):
         return api_error("Enter a valid email address.")
+    if not auth_rate_allowed("forgot", email, limit=3):
+        return api_error("Too many attempts. Try again in 15 minutes.", status.HTTP_429_TOO_MANY_REQUESTS)
+    if not settings.DEBUG and not email_service_configured():
+        return api_error("Отправка почты не настроена. Обратитесь к администратору.",
+                         status.HTTP_503_SERVICE_UNAVAILABLE)
     try:
         user = User.objects.get(email__iexact=email, is_active=True)
     except User.DoesNotExist:
         # Don't reveal whether email exists
         return Response({"sent": True})
     if not (user.is_staff or user.is_superuser):
-        return api_error("This account does not have admin access.")
+        return Response({"sent": True})
 
     # Rate-limit: max 3 codes per 10 minutes
     cutoff = timezone.now() - timedelta(minutes=10)
@@ -1301,7 +1576,7 @@ def forgot_password(request):
     if not gmail_api_ready and not resend_api_key and not brevo_api_key and not smtp_configured:
         if settings.DEBUG:
             code = str(secrets.randbelow(900000) + 100000)
-            PasswordResetCode.objects.create(user=user, code=code)
+            PasswordResetCode.objects.create(user=user, code=reset_digest(user.pk, code))
             return Response({"sent": True, "dev_code": code})
         logger.error("Password reset email is not configured.")
         return api_error(
@@ -1310,7 +1585,7 @@ def forgot_password(request):
         )
 
     code = str(secrets.randbelow(900000) + 100000)
-    reset_code = PasswordResetCode.objects.create(user=user, code=code)
+    reset_code = PasswordResetCode.objects.create(user=user, code=reset_digest(user.pk, code))
     message = (
         f"Ваш код подтверждения: {code}\n\n"
         "Код действителен 10 минут.\n"
@@ -1320,10 +1595,7 @@ def forgot_password(request):
     if not delivery["sent"]:
         reset_code.used = True
         reset_code.save(update_fields=["used"])
-        return api_error(
-            "Не удалось отправить письмо. Попробуйте позже.",
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-        )
+        logger.error("Recovery email delivery failed for user id %s.", user.pk)
     return Response({"sent": True})
 
 
@@ -1335,6 +1607,8 @@ def forgot_password_verify(request):
     code = str(request.data.get("code", "")).strip()
     if not valid_email(email) or not re.fullmatch(r"\d{6}", code):
         return api_error("Invalid email or code.")
+    if not auth_rate_allowed("verify", email, limit=30):
+        return api_error("Too many attempts. Try again in 15 minutes.", status.HTTP_429_TOO_MANY_REQUESTS)
     cutoff = timezone.now() - timedelta(minutes=10)
     with transaction.atomic():
         try:
@@ -1347,7 +1621,7 @@ def forgot_password_verify(request):
                  .order_by("-created_at", "-pk").first())
         if not reset or reset.used or reset.failed_attempts >= 5:
             return api_error("Invalid or expired code.", status.HTTP_401_UNAUTHORIZED)
-        if not secrets.compare_digest(reset.code, code):
+        if not secrets.compare_digest(reset.code, reset_digest(user.pk, code)):
             reset.failed_attempts += 1
             reset.save(update_fields=["failed_attempts"])
             return api_error("Invalid or expired code.", status.HTTP_401_UNAUTHORIZED)

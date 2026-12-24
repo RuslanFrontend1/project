@@ -4,6 +4,7 @@ from pathlib import Path
 
 import dj_database_url
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,6 +22,11 @@ def env_origins(name, default=""):
 DEBUG = os.getenv("DEBUG", "true").lower() in {"1", "true", "yes"}
 SECRET_KEY = os.getenv("SECRET_KEY", "local-development-only-change-before-deploy")
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
+if not DEBUG:
+    if SECRET_KEY == "local-development-only-change-before-deploy" or len(SECRET_KEY) < 32:
+        raise ImproperlyConfigured("Production requires a unique SECRET_KEY with at least 32 characters.")
+    if not os.getenv("DATABASE_URL", "").strip():
+        raise ImproperlyConfigured("Production requires DATABASE_URL for persistent storage.")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -31,6 +37,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "rest_framework_simplejwt",
+    "rest_framework_simplejwt.token_blacklist",
     "store.apps.StoreConfig",
 ]
 
@@ -64,11 +71,12 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+DB_CONN_MAX_AGE = int(os.getenv("DB_CONN_MAX_AGE", "60"))
 if DATABASE_URL:
     DATABASES = {
         "default": dj_database_url.parse(
             DATABASE_URL,
-            conn_max_age=600,
+            conn_max_age=DB_CONN_MAX_AGE,
             ssl_require=not DEBUG,
         )
     }
@@ -79,6 +87,7 @@ else:
             "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 
 AUTH_USER_MODEL = "store.User"
 AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
@@ -109,7 +118,6 @@ FRONTEND_ORIGINS = sorted(
     set(
         env_origins("FRONTEND_ORIGINS")
         + env_origins("FRONTEND_BASE_URL")
-        + ["https://project-jz5q.netlify.app"]
     )
 )
 CORS_ALLOWED_ORIGINS = FRONTEND_ORIGINS
@@ -126,7 +134,7 @@ STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "").strip()
 STRIPE_CURRENCY = os.getenv("STRIPE_CURRENCY", "KGS").strip().lower()
 FRONTEND_BASE_URL = os.getenv(
     "FRONTEND_BASE_URL",
-    FRONTEND_ORIGINS[0] if FRONTEND_ORIGINS else "https://project-jz5q.netlify.app",
+    FRONTEND_ORIGINS[0] if FRONTEND_ORIGINS else "https://velvet-void.thexzeditorofficial.workers.dev",
 ).rstrip("/")
 STRIPE_SUCCESS_URL = os.getenv(
     "STRIPE_SUCCESS_URL",
@@ -161,12 +169,15 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "AUTH_HEADER_TYPES": ("Bearer",),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
 }
 
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
 CLOUDINARY_UPLOAD_PRESET = os.getenv("CLOUDINARY_UPLOAD_PRESET", "").strip()
+MBANK_PAYMENT_INSTRUCTIONS = os.getenv("MBANK_PAYMENT_INSTRUCTIONS", "").strip()
 
 # Email (SMTP) — optional, for password reset codes
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
@@ -196,5 +207,6 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

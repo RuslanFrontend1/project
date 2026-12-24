@@ -4,7 +4,7 @@ services:
     runtime: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input
-    startCommand: python manage.py migrate --noinput && python manage.py seed_products && python manage.py createsuperuser --no-input --email $DJANGO_SUPERUSER_EMAIL || true && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2
+    startCommand: sh scripts/start.sh
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
@@ -28,9 +28,11 @@ services:
       - key: STRIPE_CURRENCY
         value: KGS
       - key: FRONTEND_ORIGINS
-        value: https://project-jz5q.netlify.app
+        value: https://velvet-void.thexzeditorofficial.workers.dev
       - key: FRONTEND_BASE_URL
-        sync: false
+        value: https://velvet-void.thexzeditorofficial.workers.dev
+      - key: LOAD_DEMO_CATALOG
+        value: "false"
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_CHAT_ID
@@ -42,6 +44,8 @@ services:
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_UPLOAD_PRESET
+        sync: false
+      - key: MBANK_PAYMENT_INSTRUCTIONS
         sync: false
       - key: EMAIL_HOST
         value: smtp.gmail.com

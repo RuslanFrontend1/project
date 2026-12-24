@@ -30,9 +30,16 @@ test("admin can reveal password and create a product with size stock", async ({ 
   await form.locator('[name="price"]').fill("12000");
   await form.locator('[name="image"]').fill("https://example.com/coat.jpg");
   await form.locator('[name="availability_status"]').selectOption("available");
+  await form.locator('[name="customSizes"]').fill("36");
   await form.getByLabel("Остаток S", { exact: true }).fill("3");
+  await form.getByLabel("Остаток 36", { exact: true }).fill("2");
   await form.locator('button[type="submit"]').click();
   await expect(page.locator("#productsList")).toContainText("Тестовое изделие");
   expect(created.stock.S).toBe(3);
+  expect(created.stock["36"]).toBe(2);
+  expect(created.sizes).toContain("36");
   expect(created.name.ru).toBe("Тестовое изделие");
+  await page.locator('[data-edit-product="test-product"]').click();
+  await expect(form.locator('[name="customSizes"]')).toHaveValue("36");
+  await expect(form.getByLabel("Остаток 36", { exact: true })).toHaveValue("2");
 });
