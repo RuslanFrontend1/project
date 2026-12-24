@@ -12,7 +12,7 @@ class CodeVerificationTests(TestCase):
 
     def verify(self, code):
         return self.client.post("/api/auth/forgot/verify", {
-            "email": self.admin.email, "code": code,
+            "email": self.admin.email, "code": code, "newPassword": "New-strong-password-456",
         }, format="json")
 
     def test_code_is_single_use(self):

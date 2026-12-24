@@ -34,7 +34,7 @@ import catalogProducts from "../backend/store/data/products.json";
   const demoMode=new URLSearchParams(location.search).has("demo");
   const backendMode=location.protocol!=="file:"&&!demoMode;
   const demoProducts=seedProducts.map(product=>({...product,availability_status:"available",stock:Object.fromEntries((product.sizes||["XS","S","M","L"]).map(size=>[size,3]))}));
-  const runtime={configured:false,stripeConfigured:false,stripeCurrency:"KGS",mbankPaymentInstructions:"",oauthProviders:[],cloudinaryCloudName:"",cloudinaryUploadPreset:"",telegramConfigured:false,session:null,page:1,pages:1,apiReviews:[]};
+  const runtime={configured:false,stripeConfigured:false,stripeCurrency:"KGS",mbankPaymentInstructions:"",oauthProviders:[],cloudinaryCloudName:"",cloudinaryApiKey:"",telegramConfigured:false,session:null,page:1,pages:1,apiReviews:[]};
   const read=(key,fallback)=>{try{const value=localStorage.getItem(key);return value===null?fallback:JSON.parse(value);}catch{return fallback;}};
   const save=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
   const parseTheme=value=>{if(value==="light"||value==="dark")return value;try{return JSON.parse(value)==="light"?"light":"dark";}catch{return "dark";}};
@@ -160,7 +160,7 @@ import catalogProducts from "../backend/store/data/products.json";
       setBackendAvailability(true);
       applyPaymentConfiguration();
       runtime.telegramConfigured=Boolean(config.telegramConfigured);
-      runtime.cloudinaryCloudName=config.cloudinaryCloudName||"";runtime.cloudinaryUploadPreset=config.cloudinaryUploadPreset||"";
+      runtime.cloudinaryCloudName=config.cloudinaryCloudName||"";runtime.cloudinaryApiKey=config.cloudinaryApiKey||"";
       if(runtime.session?.accessToken){
         try{const response=await apiRequest("auth/me");state.user={...response.user,token:runtime.session.accessToken};}
         catch{clearSession();}
@@ -176,7 +176,7 @@ import catalogProducts from "../backend/store/data/products.json";
       }
       const oauth=$("#oauthActions");oauth.classList.toggle("hidden",!runtime.oauthProviders.length);
       $$(".oauth-provider").forEach(link=>link.classList.toggle("hidden",!runtime.oauthProviders.includes(link.dataset.oauthProvider)));
-      const imageUpload=$('input[name="imageFile"]');imageUpload.closest("label").classList.toggle("hidden",!runtime.cloudinaryCloudName||!runtime.cloudinaryUploadPreset);
+      const imageUpload=$('input[name="imageFile"]');imageUpload.closest("label").classList.toggle("hidden",!runtime.cloudinaryCloudName||!runtime.cloudinaryApiKey);
       await loadRemoteProducts();
       const hydration=await Promise.allSettled([...new Set([...state.cart.map(item=>item.id),...state.wishlist])]
         .filter(id=>!productCache.has(id))
@@ -506,13 +506,15 @@ import catalogProducts from "../backend/store/data/products.json";
     const match=location.pathname.match(/^\/product\/([A-Za-z0-9_-]+)\/?$/);
     if(!match)return;
     const id=match[1];
-    const page=document.createElement("section");
-    page.className="product-page";
-    const back=document.createElement("a");
-    back.className="product-page-back";
-    back.href="/collection";
-    back.textContent=({ru:"← К коллекции",en:"← Back to collection",kg:"← Коллекцияга",kz:"← Топтамаға"})[state.lang]||"← К коллекции";
-    page.append(back);
+    const page=$("main > .product-page[data-product-id]")||document.createElement("section");
+    page.classList.add("product-page");
+    if(!page.querySelector(".product-page-back")){
+      const back=document.createElement("a");
+      back.className="product-page-back";
+      back.href="/collection";
+      back.textContent=({ru:"← К коллекции",en:"← Back to collection",kg:"← Коллекцияга",kz:"← Топтамаға"})[state.lang]||"← К коллекции";
+      page.append(back);
+    }
     try{
       let product=getProduct(id);
       if(!product&&backendMode&&runtime.configured){
@@ -521,8 +523,10 @@ import catalogProducts from "../backend/store/data/products.json";
       }
       if(!product)throw new Error("Товар не найден.");
       document.body.classList.add("page-product");
+      page.querySelector("[data-product-static]")?.remove();
+      page.querySelector('script[type="application/ld+json"]')?.remove();
       page.append($("#productDetail"));
-      $("main").append(page);
+      if(!page.isConnected)$("main").append(page);
       state.detailId=id;state.selectedSize="";
       renderProductDetail(id);
       const name=productText(product,"name");
@@ -974,12 +978,16 @@ import catalogProducts from "../backend/store/data/products.json";
     }catch(error){toast(`Не удалось проверить оплату: ${error.message}. Корзина сохранена.`,"error");}
   }
   async function uploadProductImage(file){
-    if(!runtime.configured||!runtime.cloudinaryCloudName||!runtime.cloudinaryUploadPreset)throw new Error("Загрузка изображений не настроена.");
+    if(!runtime.configured||!runtime.cloudinaryCloudName||!runtime.cloudinaryApiKey)throw new Error("Загрузка изображений не настроена.");
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024)throw new Error("Выберите JPG, PNG или WebP размером до 8 МБ.");
-    const formData=new FormData();formData.append("file",file);formData.append("upload_preset",runtime.cloudinaryUploadPreset);
-    const response=await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(runtime.cloudinaryCloudName)}/image/upload`,{method:"POST",body:formData});
+    const signed=await apiRequest("admin/cloudinary-signature",{method:"POST",body:{}});
+    if(signed.cloudName!==runtime.cloudinaryCloudName||signed.apiKey!==runtime.cloudinaryApiKey)throw new Error("Параметры защищённой загрузки не совпадают.");
+    const formData=new FormData();
+    formData.append("file",file);formData.append("api_key",signed.apiKey);formData.append("timestamp",String(signed.timestamp));
+    formData.append("signature",signed.signature);formData.append("folder",signed.folder);formData.append("public_id",signed.publicId);formData.append("overwrite",signed.overwrite);
+    const response=await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(signed.cloudName)}/image/upload`,{method:"POST",body:formData});
     const result=await response.json().catch(()=>({}));
-    if(!response.ok||!result.secure_url)throw new Error(result.error?.message||"Cloudinary не принял изображение.");
+    if(!response.ok||!result.secure_url||!result.secure_url.startsWith("https://"))throw new Error(result.error?.message||"Cloudinary не принял изображение.");
     return result.secure_url;
   }
   $('input[name="imageFile"]').addEventListener("change",async event=>{

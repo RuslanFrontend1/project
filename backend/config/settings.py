@@ -120,6 +120,10 @@ FRONTEND_ORIGINS = sorted(
         + env_origins("FRONTEND_BASE_URL")
     )
 )
+if not DEBUG and not FRONTEND_ORIGINS:
+    raise ImproperlyConfigured("Production requires at least one trusted frontend origin.")
+if not DEBUG and any(not origin.startswith("https://") for origin in FRONTEND_ORIGINS):
+    raise ImproperlyConfigured("Production frontend origins must use HTTPS.")
 CORS_ALLOWED_ORIGINS = FRONTEND_ORIGINS
 CSRF_TRUSTED_ORIGINS = FRONTEND_ORIGINS
 CORS_URLS_REGEX = r"^/api/.*$"
@@ -176,7 +180,8 @@ SIMPLE_JWT = {
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
-CLOUDINARY_UPLOAD_PRESET = os.getenv("CLOUDINARY_UPLOAD_PRESET", "").strip()
+CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "").strip()
+CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "").strip()
 MBANK_PAYMENT_INSTRUCTIONS = os.getenv("MBANK_PAYMENT_INSTRUCTIONS", "").strip()
 
 # Email (SMTP) — optional, for password reset codes

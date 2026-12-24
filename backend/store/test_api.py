@@ -78,11 +78,13 @@ class StoreApiTests(APITestCase):
 
         verify = self.client.post(
             "/api/auth/forgot/verify",
-            {"email": admin.email, "code": code},
+            {"email": admin.email, "code": code, "newPassword": "New-strong-password-456"},
             format="json",
         )
         self.assertEqual(verify.status_code, 200)
-        self.assertEqual(verify.data["user"]["role"], "admin")
+        self.assertEqual(verify.data, {"passwordReset": True})
+        admin.refresh_from_db()
+        self.assertTrue(admin.check_password("New-strong-password-456"))
         reset_code.refresh_from_db()
         self.assertTrue(reset_code.used)
 

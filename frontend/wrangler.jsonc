@@ -1,8 +1,26 @@
 {
   "name": "velvet-void",
   "compatibility_date": "2026-12-21",
+  "main": "./worker.js",
+  "vars": {
+    "API_ORIGIN": "https://project-bj2y.onrender.com"
+  },
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/",
+      "/collection*",
+      "/story*",
+      "/reviews*",
+      "/faq*",
+      "/atelier*",
+      "/terms*",
+      "/delivery*",
+      "/returns*",
+      "/privacy*",
+      "/product/*"
+    ],
     "not_found_handling": "single-page-application"
   }
 }

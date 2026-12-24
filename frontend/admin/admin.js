@@ -180,6 +180,8 @@
     document.getElementById('loginSubtitle').textContent = sub;
     if (step === 'code') {
       document.getElementById('resetCode').value = '';
+      document.getElementById('newPassword').value = '';
+      document.getElementById('confirmNewPassword').value = '';
       document.getElementById('resetCodeError').textContent = '';
       document.getElementById('resetCode').focus();
     }
@@ -263,15 +265,22 @@
   document.getElementById('resetCodeForm').addEventListener('submit', async e => {
     e.preventDefault();
     const code  = document.getElementById('resetCode').value.trim();
+    const newPassword = document.getElementById('newPassword').value;
+    const confirmNewPassword = document.getElementById('confirmNewPassword').value;
     const errEl = document.getElementById('resetCodeError');
     errEl.textContent = '';
     const btn = e.currentTarget.querySelector('button[type="submit"]');
     btn.disabled = true;
+    if (newPassword !== confirmNewPassword) {
+      errEl.textContent = 'Пароли не совпадают.';
+      btn.disabled = false;
+      return;
+    }
     try {
-      const result = await api('auth/forgot/verify', { method: 'POST', body: { email: forgotEmail, code } }, false);
-      if (result.user?.role !== 'admin') { errEl.textContent = 'Нет прав администратора.'; btn.disabled = false; return; }
-      saveSession(result);
-      showApp();
+      await api('auth/forgot/verify', { method: 'POST', body: { email: forgotEmail, code, newPassword } }, false);
+      showLogin();
+      document.getElementById('loginEmail').value = forgotEmail;
+      toast('Пароль изменён. Войдите с новым паролем.', 'success');
     } catch (err) {
       errEl.textContent = err.message;
       btn.disabled = false;
@@ -602,7 +611,11 @@
   };
 
   // ── Product form ──
-  const productEditor = VVAdminEditor.mount(document.getElementById('productForm'), () => api('config'));
+  const productEditor = VVAdminEditor.mount(
+    document.getElementById('productForm'),
+    () => api('config'),
+    () => api('admin/cloudinary-signature', { method: 'POST', body: {} }),
+  );
   document.getElementById('toggleProductForm').addEventListener('click', () => {
     const card = document.getElementById('productFormCard');
     const visible = card.style.display !== 'none';

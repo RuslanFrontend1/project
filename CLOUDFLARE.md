@@ -8,7 +8,7 @@ API и база остаются на Render. Публикация фронте�
 2. Назовите Worker `velvet-void`. Выберите ветку `master`, корневую папку `frontend`, команду сборки `npm run build` и команду публикации `npx wrangler deploy`. При необходимости задайте переменную `NODE_VERSION` со значением `22`.
 3. Запустите публикацию и скопируйте выданный адрес `https://….workers.dev`. Не вводите секреты Render в настройки Cloudflare.
 
-Cloudflare Workers обслуживает маршруты React через `index.html` и отдельную админку по `/admin`. После подключения новые коммиты в `master` запускают сборку автоматически. Используйте бесплатный тариф Workers Free.
+Cloudflare Workers обслуживает маршруты React через `index.html` и отдельную админку по `/admin`. Worker из `frontend/worker.js` заранее добавляет заголовки страниц и карточек товаров, чтобы поисковые роботы и превью ссылок получали название, описание, canonical URL и JSON-LD до запуска JavaScript. `API_ORIGIN` в `frontend/wrangler.jsonc` должен совпадать с адресом Render API и `frontend/public/config.js`. После подключения новые коммиты в `master` запускают сборку автоматически. Используйте бесплатный тариф Workers Free.
 
 ## Подключение API
 

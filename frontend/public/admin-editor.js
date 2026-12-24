@@ -1,7 +1,7 @@
 (() => {
   const languages = { en: 'English', kg: 'Кыргызча', kz: 'Қазақша' };
 
-  function mount(form, getConfig) {
+  function mount(form, getConfig, getUploadSignature) {
     const fields = form.querySelector('.editor-fields');
     const image = form.elements.image;
     const stock = form.elements.stock;
@@ -139,12 +139,17 @@
       uploading = true; uploadButton.disabled = true; status.textContent = 'Загружаем…';
       try {
         const config = await getConfig();
-        if (!config.cloudinaryCloudName || !config.cloudinaryUploadPreset) throw new Error('Загрузка не настроена. Вставьте HTTPS-ссылку на фото.');
+        if (!config.cloudinaryCloudName || !config.cloudinaryApiKey) throw new Error('Защищённая загрузка не настроена. Вставьте HTTPS-ссылку на фото.');
+        const signed = await getUploadSignature();
+        if (signed.cloudName !== config.cloudinaryCloudName || signed.apiKey !== config.cloudinaryApiKey) throw new Error('Параметры загрузки не совпадают.');
         const data = new FormData();
-        data.append('file', file.files[0]); data.append('upload_preset', config.cloudinaryUploadPreset);
-        const response = await fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(config.cloudinaryCloudName) + '/image/upload', { method: 'POST', body: data });
+        data.append('file', file.files[0]);
+        data.append('api_key', signed.apiKey); data.append('timestamp', String(signed.timestamp));
+        data.append('signature', signed.signature); data.append('folder', signed.folder);
+        data.append('public_id', signed.publicId); data.append('overwrite', signed.overwrite);
+        const response = await fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(signed.cloudName) + '/image/upload', { method: 'POST', body: data });
         const result = await response.json();
-        if (!response.ok || !result.secure_url) throw new Error('Cloudinary не принял фото.');
+        if (!response.ok || !result.secure_url || !result.secure_url.startsWith('https://')) throw new Error('Cloudinary не принял фото.');
         image.value = result.secure_url; file.value = '';
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = ''; status.textContent = 'Фото загружено.'; updatePreview();

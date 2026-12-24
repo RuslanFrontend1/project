@@ -37,6 +37,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 import stripe
 
 from .models import AuditEvent, Booking, Order, PasswordResetCode, Product, Review, SecurityWindow, Subscriber
@@ -53,6 +54,10 @@ ORDER_POLICY_VERSION = "2026-12-v1"
 
 def api_error(message, http_status=status.HTTP_400_BAD_REQUEST):
     return Response({"error": message}, status=http_status)
+
+
+def request_payload(request):
+    return request.data if isinstance(request.data, dict) else {}
 
 
 def user_payload(user):
@@ -214,6 +219,9 @@ def reset_digest(user_id, code):
 def auth_rate_allowed(scope, identity, limit=12):
     key = salted_hmac("store.security-window", f"{scope}:{identity}", algorithm="sha256").hexdigest()
     now = timezone.now()
+    # Keep the persistent limiter bounded even when no scheduled maintenance job is available.
+    if secrets.randbelow(64) == 0:
+        SecurityWindow.objects.filter(started_at__lt=now - timedelta(days=1)).delete()
     with transaction.atomic():
         window, _ = SecurityWindow.objects.select_for_update().get_or_create(key=key, defaults={"started_at": now})
         if window.started_at <= now - timedelta(minutes=15):
@@ -611,7 +619,7 @@ def config(request):
         "supabaseAnonKey": None,
         "oauthProviders": [],
         "cloudinaryCloudName": getattr(settings, "CLOUDINARY_CLOUD_NAME", "") or None,
-        "cloudinaryUploadPreset": getattr(settings, "CLOUDINARY_UPLOAD_PRESET", "") or None,
+        "cloudinaryApiKey": getattr(settings, "CLOUDINARY_API_KEY", "") or None,
         "telegramConfigured": bool(
             getattr(settings, "TELEGRAM_BOT_TOKEN", "")
             and getattr(settings, "TELEGRAM_CHAT_ID", "")
@@ -643,10 +651,11 @@ def products(request):
     if request.method == "POST":
         if not require_admin(request):
             return api_error("Administrator access is required.", status.HTTP_403_FORBIDDEN)
-        values, error = valid_product_data(request.data)
+        data = request_payload(request)
+        values, error = valid_product_data(data)
         if error:
             return api_error(error)
-        product_id = request.data.get("id")
+        product_id = data.get("id")
         if product_id is not None:
             if (
                 not isinstance(product_id, str)
@@ -756,7 +765,7 @@ def product_detail(request, product_id):
         audit(request, "product.archived", product.pk)
         return Response({"deleted": True})
 
-    values, error = valid_product_data(request.data)
+    values, error = valid_product_data(request_payload(request))
     if error:
         return api_error(error)
     for field, value in values.items():
@@ -781,7 +790,7 @@ def product_reviews(request, product_id):
 def reviews(request):
     if request.method == "GET":
         return Response(review_list(Review.objects.all()[:100]))
-    data = request.data
+    data = request_payload(request)
     product_id = data.get("productId")
     name = data.get("name", "Guest")
     text = data.get("text")
@@ -820,7 +829,7 @@ def reviews(request):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def orders(request):
-    data = request.data
+    data = request_payload(request)
     customer = data.get("customer")
     email = data.get("email")
     phone = data.get("phone")
@@ -1250,7 +1259,7 @@ def stripe_webhook(request):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def bookings(request):
-    data = request.data
+    data = request_payload(request)
     name = data.get("name")
     phone = data.get("phone")
     raw_date = data.get("date")
@@ -1302,7 +1311,7 @@ def bookings(request):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def newsletter(request):
-    email = request.data.get("email")
+    email = request_payload(request).get("email")
     if not valid_email(email):
         return api_error("Enter a valid email address.")
     Subscriber.objects.get_or_create(email=email.strip().lower())
@@ -1312,9 +1321,10 @@ def newsletter(request):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def signup(request):
-    name = request.data.get("name")
-    email = request.data.get("email")
-    password = request.data.get("password")
+    data = request_payload(request)
+    name = data.get("name")
+    email = data.get("email")
+    password = data.get("password")
     if (
         not isinstance(name, str)
         or not name.strip()
@@ -1344,8 +1354,9 @@ def signup(request):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def login(request):
-    email = request.data.get("email")
-    password = request.data.get("password")
+    data = request_payload(request)
+    email = data.get("email")
+    password = data.get("password")
     if not valid_email(email) or not isinstance(password, str):
         return api_error("Email and password are required.")
     if not auth_rate_allowed("login", email.strip().lower()):
@@ -1361,7 +1372,7 @@ def login(request):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def refresh(request):
-    raw_token = request.data.get("refreshToken")
+    raw_token = request_payload(request).get("refreshToken")
     if not isinstance(raw_token, str) or not raw_token:
         return api_error("A refresh token is required.")
     try:
@@ -1377,7 +1388,7 @@ def refresh(request):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def logout(request):
-    raw_token = request.data.get("refreshToken")
+    raw_token = request_payload(request).get("refreshToken")
     if isinstance(raw_token, str) and raw_token:
         try:
             RefreshToken(raw_token).blacklist()
@@ -1390,7 +1401,7 @@ def logout(request):
 @permission_classes([IsAuthenticated])
 def me(request):
     if request.method == "PATCH":
-        name = request.data.get("name")
+        name = request_payload(request).get("name")
         if not isinstance(name, str) or not name.strip() or len(name.strip()) > 120:
             return api_error("Enter a valid name.")
         request.user.display_name = name.strip()
@@ -1448,12 +1459,48 @@ def admin_bookings(request):
     ])
 
 
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def admin_cloudinary_signature(request):
+    if not require_admin(request):
+        return api_error("Administrator access is required.", status.HTTP_403_FORBIDDEN)
+    if not settings.CLOUDINARY_CLOUD_NAME or not settings.CLOUDINARY_API_KEY or not settings.CLOUDINARY_API_SECRET:
+        return api_error("Secure image uploads are not configured.", status.HTTP_503_SERVICE_UNAVAILABLE)
+    if not auth_rate_allowed("cloudinary-upload", str(request.user.pk), limit=30):
+        return api_error("Too many image uploads. Try again later.", status.HTTP_429_TOO_MANY_REQUESTS)
+
+    timestamp = int(timezone.now().timestamp())
+    folder = "velvet-void/products"
+    public_id = uuid.uuid4().hex
+    parameters = {
+        "folder": folder,
+        "overwrite": "false",
+        "public_id": public_id,
+        "timestamp": str(timestamp),
+    }
+    signature_string = "&".join(f"{key}={parameters[key]}" for key in sorted(parameters))
+    signature = hashlib.sha256(
+        f"{signature_string}{settings.CLOUDINARY_API_SECRET}".encode("utf-8")
+    ).hexdigest()
+    response = Response({
+        "cloudName": settings.CLOUDINARY_CLOUD_NAME,
+        "apiKey": settings.CLOUDINARY_API_KEY,
+        "timestamp": timestamp,
+        "signature": signature,
+        "folder": folder,
+        "publicId": public_id,
+        "overwrite": "false",
+    })
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 @api_view(["PATCH"])
 @permission_classes([IsAuthenticated])
 def admin_order_detail(request, order_id):
     if not require_admin(request):
         return api_error("Administrator access is required.", status.HTTP_403_FORBIDDEN)
-    new_status = request.data.get("status")
+    new_status = request_payload(request).get("status")
     if new_status not in Order.Status.values:
         return api_error("Order status is invalid.")
     try:
@@ -1547,9 +1594,11 @@ def admin_mark_refunded(request, order_id):
 @permission_classes([AllowAny])
 def forgot_password(request):
     """Send a 6-digit reset code to the user's email."""
-    email = request.data.get("email", "").strip().lower()
+    data = request_payload(request)
+    email = data.get("email", "")
     if not valid_email(email):
         return api_error("Enter a valid email address.")
+    email = email.strip().lower()
     if not auth_rate_allowed("forgot", email, limit=3):
         return api_error("Too many attempts. Try again in 15 minutes.", status.HTTP_429_TOO_MANY_REQUESTS)
     if not settings.DEBUG and not email_service_configured():
@@ -1602,11 +1651,16 @@ def forgot_password(request):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def forgot_password_verify(request):
-    """Verify the reset code and return a JWT token."""
-    email = request.data.get("email", "").strip().lower()
-    code = str(request.data.get("code", "")).strip()
+    """Verify the email code, change the password and revoke refresh sessions."""
+    data = request_payload(request)
+    email = data.get("email", "")
+    code = str(data.get("code", "")).strip()
+    new_password = data.get("newPassword")
     if not valid_email(email) or not re.fullmatch(r"\d{6}", code):
         return api_error("Invalid email or code.")
+    email = email.strip().lower()
+    if not isinstance(new_password, str) or not 8 <= len(new_password) <= 128:
+        return api_error("Choose a password between 8 and 128 characters.")
     if not auth_rate_allowed("verify", email, limit=30):
         return api_error("Too many attempts. Try again in 15 minutes.", status.HTTP_429_TOO_MANY_REQUESTS)
     cutoff = timezone.now() - timedelta(minutes=10)
@@ -1617,6 +1671,10 @@ def forgot_password_verify(request):
             return api_error("Invalid email or code.", status.HTTP_401_UNAUTHORIZED)
         if not (user.is_staff or user.is_superuser):
             return api_error("Invalid email or code.", status.HTTP_401_UNAUTHORIZED)
+        try:
+            validate_password(new_password, user)
+        except ValidationError as error:
+            return api_error(" ".join(error.messages))
         reset = (PasswordResetCode.objects.filter(user=user, created_at__gte=cutoff)
                  .order_by("-created_at", "-pk").first())
         if not reset or reset.used or reset.failed_attempts >= 5:
@@ -1625,8 +1683,13 @@ def forgot_password_verify(request):
             reset.failed_attempts += 1
             reset.save(update_fields=["failed_attempts"])
             return api_error("Invalid or expired code.", status.HTTP_401_UNAUTHORIZED)
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
         reset.used = True
         reset.save(update_fields=["used"])
         PasswordResetCode.objects.filter(user=user, used=False).update(used=True)
+        for token in OutstandingToken.objects.filter(user=user):
+            BlacklistedToken.objects.get_or_create(token=token)
+        audit(request, "auth.password_reset", user.email)
 
-    return Response(token_payload(user))
+    return Response({"passwordReset": True})
