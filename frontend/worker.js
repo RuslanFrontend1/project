@@ -95,7 +95,8 @@ function productPage(product, id, canonicalUrl) {
   const image = typeof product.image === "string" && product.image.startsWith("https://") ? product.image : "";
   const price = Number.isSafeInteger(product.price) && product.price > 0 ? product.price : 0;
   const inStock = product.availability_status === "available"
-    && Object.values(product.stock || {}).some((quantity) => Number.isInteger(quantity) && quantity > 0);
+    && (product.inventory_tracked === false
+      || Object.values(product.stock || {}).some((quantity) => Number.isInteger(quantity) && quantity > 0));
   const availability = inStock ? "В наличии" : "Нет в наличии";
   const categoryLabels = { outerwear: "Верхняя одежда", suits: "Костюмы", knitwear: "Трикотаж" };
   const category = categoryLabels[product.category] || plainText(product.category).slice(0, 40);

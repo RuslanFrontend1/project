@@ -82,7 +82,9 @@ function ProductSizePicker({
             cart.find(
               (item) => item.id === product.id && item.size === size,
             )?.quantity || 0;
-          const remaining = Number(product.stock?.[size]) || 0;
+          const remaining = product.inventory_tracked === false
+            ? maxCartQuantity
+            : Number(product.stock?.[size]) || 0;
 
           return (
             <SizeButton

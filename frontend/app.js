@@ -240,6 +240,7 @@ import catalogProducts from "../backend/store/data/products.json";
   const safe=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   const productText=(product,field)=>typeof product[field]==="object"?(product[field][state.lang]||product[field].ru||""):product[field];
   const getProduct=id=>state.products.find(product=>product.id===id)||productCache.get(id);
+  const tracksInventory=product=>product?.inventory_tracked!==false;
   const formatPrice=price=>`${money.format(Number(price)||0)} сом`;
   const delay=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
   const fallbackImage="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=70";
@@ -350,8 +351,8 @@ import catalogProducts from "../backend/store/data/products.json";
       if(state.priceFilter&&product.price>Number(state.priceFilter))return false;
       if(state.sizeFilter||state.availableFilter){
         if(product.availability_status!=="available")return false;
-        if(state.sizeFilter&&!(Number(product.stock?.[state.sizeFilter])>0))return false;
-        if(state.availableFilter&&!Object.values(product.stock||{}).some(value=>Number(value)>0))return false;
+        if(state.sizeFilter&&(tracksInventory(product)?!(Number(product.stock?.[state.sizeFilter])>0):!(product.sizes||[]).includes(state.sizeFilter)))return false;
+        if(state.availableFilter&&tracksInventory(product)&&!Object.values(product.stock||{}).some(value=>Number(value)>0))return false;
       }
       if(!query)return true;
       const searchable=[productText(product,"name"),productText(product,"description"),product.category,...Object.values(product.name||{}),...Object.values(product.description||{})].join(" ").toLocaleLowerCase();
@@ -452,8 +453,8 @@ import catalogProducts from "../backend/store/data/products.json";
     const product=getProduct(id);
     if(!product||(product.sizes||[]).length&&!product.sizes.includes(size))return false;
     const line=state.cart.find(item=>item.id===id&&item.size===size);
-    const stock=Number(product.stock?.[size])||0;
-    if(product.availability_status!=="available"||stock<=(line?.quantity||0)){
+    const stock=tracksInventory(product)?Number(product.stock?.[size])||0:MAX_CART_QUANTITY;
+    if(product.availability_status!=="available"||tracksInventory(product)&&stock<=(line?.quantity||0)){
       toast(commerceText("outOfStock"),"error");return false;
     }
     if(line&&line.quantity>=Math.min(MAX_CART_QUANTITY,stock)){
@@ -473,10 +474,10 @@ import catalogProducts from "../backend/store/data/products.json";
     const availability=product.availability_status||"unavailable";
     const stock=product.stock||{};
     const sizes=(product.sizes||["XS","S","M","L"]).map(size=>{
-      const inStock=availability==="available"&&(Number(stock[size])||0)>0;
+      const inStock=availability==="available"&&(!tracksInventory(product)||(Number(stock[size])||0)>0);
       return `<button class="size-button ${state.selectedSize===size?"active":""}" data-action="size" data-size="${safe(size)}" aria-pressed="${state.selectedSize===size}" ${inStock?"":"disabled"}>${safe(size)}</button>`;
     }).join("");
-    const selectedStock=Number(stock[state.selectedSize])||0;
+    const selectedStock=tracksInventory(product)?Number(stock[state.selectedSize])||0:MAX_CART_QUANTITY;
     const canAdd=availability==="available"&&state.selectedSize&&selectedStock>0;
     $("#productDetail").innerHTML=`<img class="product-detail-image" src="${safe(product.image)}" alt="${safe(productText(product,"name"))}"><div class="product-detail-copy"><p class="eyebrow"><span class="eyebrow-line"></span>${safe(t(product.category))}</p><h2>${safe(productText(product,"name"))}</h2><span class="detail-price">${formatPrice(product.price)}</span><span class="product-availability product-availability-${safe(availability)}">${safe(commerceText(availability))}</span><p class="detail-description">${safe(productText(product,"description"))}</p><strong style="font-size:9px;color:var(--muted)">${safe(t("chooseSize"))}</strong><div class="detail-sizes">${sizes}</div>${sizeGuideMarkup()}<button class="button button-full detail-add-button" data-action="add-detail" data-id="${safe(id)}" ${canAdd?"":"disabled"}><span>${safe(canAdd?t("addToCart"):t("chooseSize"))}</span><span>↗</span></button><div class="reviews-heading"><h3>${safe(t("reviewTitle"))}</h3><span class="product-rating">★ ${Number(product.rating||0).toFixed(1)}</span></div><div class="review-list">${reviews.length?reviews.map(review=>`<div class="review-item"><strong>${safe(review.name)} · <span class="product-rating">${"★".repeat(review.rating)}</span></strong><p>${safe(review.text)}</p></div>`).join(""):`<div class="review-item">${safe(t("noReviews"))}</div>`}</div><h3 style="font-size:15px;margin:17px 0 8px">${safe(t("writeReview"))}</h3><form class="review-form" id="reviewForm" data-id="${safe(id)}"><label style="display:flex;align-items:center;gap:12px">${safe(t("rating"))}<select name="rating" required><option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option></select></label><textarea name="text" required maxlength="500" placeholder="${safe(t("reviewPlaceholder"))}"></textarea><button class="button" type="submit" ${backendMode&&!runtime.configured?"disabled":""}>${safe(t("submitReview"))} ↗</button></form></div>`;
     const detailRoot=$("#productDetail"), mainImage=$(".product-detail-image",detailRoot);
@@ -537,7 +538,7 @@ import catalogProducts from "../backend/store/data/products.json";
       const structured=document.createElement("script");
       structured.type="application/ld+json";
       structured.dataset.productStructured="true";
-      structured.textContent=JSON.stringify({"@context":"https://schema.org","@type":"Product",name,description,image:[product.image,...(product.gallery||[])],sku:product.sku||product.id,offers:{"@type":"Offer",price:product.price,priceCurrency:"KGS",availability:product.availability_status==="available"&&Object.values(product.stock||{}).some(n=>Number(n)>0)?"https://schema.org/InStock":"https://schema.org/OutOfStock",url:location.origin+location.pathname}});
+      structured.textContent=JSON.stringify({"@context":"https://schema.org","@type":"Product",name,description,image:[product.image,...(product.gallery||[])],sku:product.sku||product.id,offers:{"@type":"Offer",price:product.price,priceCurrency:"KGS",availability:product.availability_status==="available"&&(!tracksInventory(product)||Object.values(product.stock||{}).some(n=>Number(n)>0))?"https://schema.org/InStock":"https://schema.org/OutOfStock",url:location.origin+location.pathname}});
       document.head.append(structured);
       const canonical=document.querySelector('link[rel="canonical"]')||document.createElement("link");canonical.rel="canonical";canonical.href=location.origin+(location.pathname.replace(/\/+$/,"")||"/");if(!canonical.isConnected)document.head.append(canonical);
       for(const [property,content] of Object.entries({"og:title":document.title,"og:description":description,"og:image":product.image,"og:url":canonical.href,"og:type":"product"})){
@@ -772,13 +773,13 @@ import catalogProducts from "../backend/store/data/products.json";
       }
       if(action==="size"){
         const product=getProduct(state.detailId),size=target.dataset.size;
-        if(!product||product.availability_status!=="available"||(Number(product.stock?.[size])||0)<=0)return;
+        if(!product||product.availability_status!=="available"||tracksInventory(product)&&(Number(product.stock?.[size])||0)<=0)return;
         state.selectedSize=size;
         $$(".size-button",$("#productDetail")).forEach(button=>{const selected=button.dataset.size===state.selectedSize;button.classList.toggle("active",selected);button.setAttribute("aria-pressed",String(selected));});
         const addButton=$(".detail-add-button",$("#productDetail"));addButton.disabled=false;$("span:first-child",addButton).textContent=t("addToCart");
       }
       if(action==="add-detail")addToCart(id,state.selectedSize);
-      if(action==="quantity"){const line=state.cart.find(item=>item.id===id&&item.size===target.dataset.size);if(line){const product=getProduct(id),stock=Number(product?.stock?.[line.size])||0;if(Number(target.dataset.delta)>0&&(line.quantity>=MAX_CART_QUANTITY||line.quantity>=stock)){toast(line.quantity>=MAX_CART_QUANTITY?(cartLimitCopy[state.lang]||cartLimitCopy.ru):commerceText("outOfStock"),"error");return;}line.quantity+=Number(target.dataset.delta);if(line.quantity<=0)state.cart=state.cart.filter(item=>item!==line);persist();renderCatalog();renderCart();}}
+      if(action==="quantity"){const line=state.cart.find(item=>item.id===id&&item.size===target.dataset.size);if(line){const product=getProduct(id),stock=tracksInventory(product)?Number(product?.stock?.[line.size])||0:MAX_CART_QUANTITY;if(Number(target.dataset.delta)>0&&(line.quantity>=MAX_CART_QUANTITY||tracksInventory(product)&&line.quantity>=stock)){toast(line.quantity>=MAX_CART_QUANTITY?(cartLimitCopy[state.lang]||cartLimitCopy.ru):commerceText("outOfStock"),"error");return;}line.quantity+=Number(target.dataset.delta);if(line.quantity<=0)state.cart=state.cart.filter(item=>item!==line);persist();renderCatalog();renderCart();}}
       if(action==="remove-cart"){state.cart=state.cart.filter(item=>!(item.id===id&&item.size===target.dataset.size));persist();renderCatalog();renderCart();toast(t("removedFromCart"));}
       if(action==="edit-product")startProductEdit(id);
       if(action==="delete-product"&&state.user?.role==="admin")deleteProduct(id).catch(error=>toast(`Не удалось удалить товар: ${error.message}`,"error"));

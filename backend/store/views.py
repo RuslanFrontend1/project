@@ -79,6 +79,10 @@ def token_payload(user):
 
 
 def product_payload(product):
+    stock = product.stock if isinstance(product.stock, dict) else {}
+    # Products created before inventory tracking was added have no stock map.
+    # Preserve their previous orderable behavior until an admin sets real stock.
+    legacy_untracked = not stock
     return {
         "id": product.pk,
         "category": product.category,
@@ -90,8 +94,11 @@ def product_payload(product):
         "sku": product.sku,
         "publication": product.publication,
         "sizes": product.sizes,
-        "stock": product.stock if isinstance(product.stock, dict) else {},
-        "availability_status": product.availability_status,
+        "stock": stock,
+        "inventory_tracked": bool(stock),
+        "availability_status": (
+            Product.Availability.AVAILABLE if legacy_untracked else product.availability_status
+        ),
         "badge": product.badge,
         "rating": float(product.rating),
         "reviews": product.reviews_count,
@@ -553,6 +560,10 @@ def release_order_stock(order):
                 )
                 continue
             stock = dict(product.stock) if isinstance(product.stock, dict) else {}
+            if not stock:
+                # Legacy catalog records predate inventory tracking. They remain
+                # orderable, but do not acquire fabricated stock counts.
+                continue
             size = item["size"]
             stock[size] = int(stock.get(size, 0)) + int(item["quantity"])
             product.stock = stock
@@ -706,17 +717,21 @@ def products(request):
             return api_error("Maximum price is invalid.")
         queryset = queryset.filter(price__lte=int(max_price))
     if size or available:
-        queryset = queryset.filter(availability_status=Product.Availability.AVAILABLE)
-        if size:
-            queryset = queryset.filter(**{f"stock__{size}__gt": 0})
-        else:
-            matching_ids = [
-                product.pk
-                for product in queryset.only("pk", "stock").iterator(chunk_size=200)
-                if isinstance(product.stock, dict)
-                and any(isinstance(quantity, int) and quantity > 0 for quantity in product.stock.values())
-            ]
-            queryset = queryset.filter(pk__in=matching_ids)
+        matching_ids = []
+        for product in queryset.only("pk", "sizes", "stock", "availability_status").iterator(chunk_size=200):
+            stock = product.stock if isinstance(product.stock, dict) else {}
+            if not stock:
+                if not size or size in product.sizes:
+                    matching_ids.append(product.pk)
+                continue
+            if product.availability_status != Product.Availability.AVAILABLE:
+                continue
+            if size:
+                if isinstance(stock.get(size), int) and stock[size] > 0:
+                    matching_ids.append(product.pk)
+            elif any(isinstance(quantity, int) and quantity > 0 for quantity in stock.values()):
+                matching_ids.append(product.pk)
+        queryset = queryset.filter(pk__in=matching_ids)
 
     search = request.query_params.get("search", "").strip()[:100]
     if search:
@@ -924,6 +939,16 @@ def orders(request):
             inventory_key = (product.pk, size)
             requested_quantity = reserved.get(inventory_key, 0) + quantity
             stock = product.stock if isinstance(product.stock, dict) else {}
+            if not stock:
+                reserved[inventory_key] = requested_quantity
+                items.append({
+                    "id": product.pk,
+                    "name": product.name,
+                    "price": product.price,
+                    "size": size,
+                    "quantity": quantity,
+                })
+                continue
             if (
                 product.availability_status != Product.Availability.AVAILABLE
                 or not isinstance(stock.get(size, 0), int)
@@ -981,6 +1006,8 @@ def orders(request):
         for (product_id, size), quantity in reserved.items():
             product = catalog[product_id]
             stock = dict(product.stock) if isinstance(product.stock, dict) else {}
+            if not stock:
+                continue
             stock[size] = int(stock.get(size, 0)) - quantity
             product.stock = stock
             product.save(update_fields=["stock"])
