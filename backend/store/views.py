@@ -888,12 +888,6 @@ def orders(request):
             "Card payments are not configured for this store.",
             status.HTTP_503_SERVICE_UNAVAILABLE,
         )
-    if payment == Order.Payment.MBANK and not settings.MBANK_PAYMENT_INSTRUCTIONS:
-        return api_error(
-            "Mobile wallet payments are not configured for this store.",
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-        )
-
     idempotency_key = request.headers.get("Idempotency-Key", "")
     if idempotency_key and not re.fullmatch(r"[A-Za-z0-9_-]{32,80}", idempotency_key):
         return api_error("Invalid request key.")

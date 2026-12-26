@@ -533,7 +533,7 @@
     const tb = document.getElementById('ordersTable');
     if (!allOrders.length) { tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:36px;color:var(--soft);font-size:11px">Нет заказов</td></tr>'; return; }
     const deliveryMap = { courier: 'Курьер', pickup: 'Самовывоз' };
-    const paymentMap = { stripe: 'Stripe', mbank: 'MBANK', cash: 'Наличные' };
+    const paymentMap = { stripe: 'Stripe', mbank: 'MBANK / O! Банк', cash: 'Наличные / терминал' };
     const paymentStatusMap = { pending: 'Ожидает оплаты', paid: 'Оплачен', failed: 'Оплата не прошла', refunded: 'Возвращён' };
     tb.innerHTML = [...allOrders].reverse().map(o => `<tr>
       <td style="font-size:10px;color:var(--muted)">${esc(o.order_number || o.id?.toString().slice(0, 8) || '—')}</td>

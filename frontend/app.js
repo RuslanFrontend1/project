@@ -219,6 +219,7 @@ import catalogProducts from "../backend/store/data/products.json";
     kz:{available:"Қолжетімді",in_transit:"Жолда",unavailable:"Қолжетімсіз",pending:"Төлем күтілуде",paid:"Төленді",failed:"Төлем өтпеді",refunded:"Қайтарылды",new:"Жаңа",processing:"Өңделуде",delivered:"Жеткізілді",completed:"Аяқталды",cancelled:"Болдырылмады",stock:"Өлшем бойынша қор",stockPlaceholder:"XS: 0, S: 0, M: 0, L: 0",availability:"Қолжетімділік",outOfStock:"Бұл өлшем қазір қолжетімсіз.",paymentUnavailable:"Картамен төлеу әлі бапталмаған.",emailNotConfigured:"Тапсырыс қабылданды, бірақ email бапталмаған.",emailFailed:"Тапсырыс қабылданды, бірақ хат жіберілмеді.",agreePolicies:"Дүкен шарттарымен келісемін:",paymentSuccess:"Төлем расталуды күтуде. Төлем тексерілгеннен кейін тапсырыс күйі жаңартылады.",paymentCancelled:"Төлем аяқталған жоқ. Себетіңіз сақталды.",paymentDisclaimerReady:"Сіз Stripe Checkout қауіпсіз төлем бетіне өтесіз.",paymentDisclaimerOff:"Картамен төлеу бапталмаған. Қолжетімді әдістер жоғарыда көрсетілген.",emailPayment:"Төлем",paymentUnknown:"Төлем күйі белгісіз"}
   };
   const mbankDisclaimerCopy={ru:"Переведите оплату по реквизитам выше. Магазин подтвердит платёж вручную.",en:"Send payment using the details above. The store will confirm it manually.",kg:"Төлөмдү жогорудагы реквизиттерге жөнөтүңүз. Дүкөн төлөмдү кол менен ырастайт.",kz:"Төлемді жоғарыдағы деректемелер бойынша жіберіңіз. Дүкен оны қолмен растайды."};
+  const mbankPendingCopy={ru:"После оформления заказа мы свяжемся с вами и отправим реквизиты MBANK / O! Банк. Оплату подтвердит менеджер.",en:"After you place your order, we’ll contact you with MBANK / O! Bank transfer details. A store manager will confirm payment.",kg:"Буйрутма бергенден кийин MBANK / O! Банк которуу реквизиттерин жөнөтөбүз. Төлөмдү менеджер ырастайт.",kz:"Тапсырыс бергеннен кейін MBANK / O! Банк аударым деректерін жібереміз. Төлемді менеджер растайды."};
   const policyLinkCopy={
     ru:{terms:"Условия заказа",delivery:"Доставка",returns:"Возврат",privacy:"Конфиденциальность"},
     en:{terms:"Terms",delivery:"Delivery",returns:"Returns",privacy:"Privacy"},
@@ -263,13 +264,7 @@ import catalogProducts from "../backend/store/data/products.json";
     if(disclaimer)disclaimer.id="paymentDisclaimer";
     stripeInput.disabled=!runtime.stripeConfigured;
     if(!runtime.stripeConfigured&&stripeInput.checked)cashInput.checked=true;
-    const mbankOption=mbankInput.closest(".payment-option");
-    if(backendMode&&runtime.configured&&!runtime.mbankPaymentInstructions){
-      mbankOption.hidden=true;
-      if(mbankInput.checked)cashInput.checked=true;
-    }else{
-      mbankOption.hidden=false;
-    }
+    mbankInput.closest(".payment-option").hidden=false;
     updateMbankInstructions();
     if(status)status.textContent=runtime.stripeConfigured
       ?`Stripe Checkout · ${runtime.stripeCurrency}`
@@ -566,11 +561,11 @@ import catalogProducts from "../backend/store/data/products.json";
   function updateMbankInstructions(){
     const container=$("#mbankPaymentInstructions");
     const selected=$('input[name="payment"][value="mbank"]')?.checked;
-    container.textContent=runtime.mbankPaymentInstructions;
-    container.classList.toggle("hidden",!selected||!runtime.mbankPaymentInstructions);
+    container.textContent=runtime.mbankPaymentInstructions||mbankPendingCopy[state.lang]||mbankPendingCopy.ru;
+    container.classList.toggle("hidden",!selected);
     const disclaimer=$("#paymentDisclaimer");
-    if(disclaimer)disclaimer.textContent=selected&&runtime.mbankPaymentInstructions
-      ?mbankDisclaimerCopy[state.lang]||mbankDisclaimerCopy.ru
+    if(disclaimer)disclaimer.textContent=selected
+      ?runtime.mbankPaymentInstructions?(mbankDisclaimerCopy[state.lang]||mbankDisclaimerCopy.ru):(mbankPendingCopy[state.lang]||mbankPendingCopy.ru)
       :commerceText(runtime.stripeConfigured?"paymentDisclaimerReady":"paymentDisclaimerOff");
   }
   let accountOrdersRequest=0;
@@ -959,7 +954,7 @@ import catalogProducts from "../backend/store/data/products.json";
     }
     finally{button.disabled=false;}
   });
-  function paymentLabel(value){return value==="stripe"?"Stripe Checkout":value==="mbank"?"MBANK / O!Деньги":"Cash / terminal";}
+  function paymentLabel(value){return value==="stripe"?"Stripe Checkout":value==="mbank"?"MBANK / O! Банк":"Cash / terminal";}
   async function handleStripeReturn(){
     const url=new URL(window.location.href),result=url.searchParams.get("checkout");
     if(!result)return;

@@ -75,7 +75,7 @@ pg_restore --clean --if-exists --no-owner --no-privileges --dbname $env:DATABASE
 
 - Обязательные: `SECRET_KEY`, `DATABASE_URL`, `DEBUG=false`, точные `ALLOWED_HOSTS`, `FRONTEND_BASE_URL`, `FRONTEND_ORIGINS`.
 - Восстановление пароля и письма: `RESEND_API_KEY` + `DEFAULT_FROM_EMAIL` с подтверждённым доменом или полностью настроенный другой почтовый провайдер.
-- Оплата: пока `STRIPE_ENABLED=false` и `STRIPE_LIVE_PAYMENTS_ENABLED=false`. `MBANK_PAYMENT_INSTRUCTIONS` включает только ручной перевод с ручной проверкой.
+- Оплата: `STRIPE_ENABLED=false` и `STRIPE_LIVE_PAYMENTS_ENABLED=false`. MBANK / O! Банк — ручной перевод; если `MBANK_PAYMENT_INSTRUCTIONS` не задан, менеджер отправляет реквизиты после оформления. Оплату подтверждают вручную.
 - Уведомления и фото: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — только если используются. API secret Cloudinary хранится только в Render; загрузка подписывается сервером только для администратора.
 
 Нельзя обещать безотказную работу при бюджете $0: Render Free может засыпать, а бесплатная база имеет квоты. Для демонстрации это допустимый компромисс; для магазина с реальными заказами нужны проверяемые бэкапы и согласованный с владельцем план доступности.
